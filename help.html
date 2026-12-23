@@ -119,8 +119,34 @@
     <h2>記録の保存について</h2>
     <ul>
       <li>チェックや納品回数、選んだクエストなどは、<b>お使いのブラウザの中</b>に保存されます。会員登録は不要で、入力した内容がどこかに送信されることはありません。</li>
-      <li>別のブラウザや別の端末には引き継がれません。ブラウザのサイトデータを消すと、記録も消えます。</li>
+      <li>別のブラウザや別の端末には自動では引き継がれません。移したいときは、下の「記録の引っ越し」を使ってください。ブラウザのサイトデータを消すと、記録も消えます。</li>
       <li>シークレットウィンドウでは、ウィンドウを閉じると記録が残りません。</li>
+    </ul>
+  </section>
+
+  <section id="backup">
+    <h2>記録の引っ越し</h2>
+    <p>このブラウザの記録を文字列かファイルに書き出して、別のブラウザや端末で読み込めます。バックアップとしても使えます。</p>
+    <h3>1. 元のブラウザで書き出す</h3>
+    <div class="bk-row">
+      <button type="button" id="bkExport">記録を書き出す</button>
+      <button type="button" class="ghost" id="bkCopy">コピー</button>
+      <button type="button" class="ghost" id="bkSave">ファイルに保存</button>
+    </div>
+    <textarea id="bkOut" class="bk-text" rows="4" readonly aria-label="書き出した記録" placeholder="「記録を書き出す」を押すと、ここに文字列が出ます"></textarea>
+    <p id="bkOutMsg" class="bk-msg" aria-live="polite"></p>
+    <h3>2. 移す先のブラウザで読み込む</h3>
+    <p>移す先でこのページを開き、コピーした文字列を貼り付けるか、保存したファイルを選びます。</p>
+    <textarea id="bkIn" class="bk-text" rows="4" aria-label="読み込む記録" placeholder="書き出した文字列をここに貼り付け"></textarea>
+    <div class="bk-row">
+      <button type="button" id="bkImport">このブラウザに読み込む</button>
+      <label class="bk-file">ファイルから選ぶ <input type="file" id="bkFile" accept=".json,application/json"></label>
+    </div>
+    <p id="bkInMsg" class="bk-msg" aria-live="polite"></p>
+    <ul>
+      <li>読み込むと、移す先のブラウザにある記録は置き換わります(同じ種類の記録だけ)。</li>
+      <li>対象は、チェック・選んだクエスト・完了済み・納品回数・満足度ランク・絞り込みの設定です。</li>
+      <li>お得意様取引の納品回数は週ごとの記録なので、週間リセットをまたいで読み込むと0回として扱われます。</li>
     </ul>
   </section>
 
@@ -140,5 +166,6 @@
   <p>個人が作成した非公式のファンサイトで、株式会社スクウェア・エニックスとは関係ありません。
   「ファイナルファンタジーXIV」に関する名称・データの権利は株式会社スクウェア・エニックスにあります。© SQUARE ENIX</p>
 </footer>
+<script src="backup.js"></script>
 </body>
 </html>

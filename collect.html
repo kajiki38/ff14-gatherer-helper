@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FF14 ギャザクラヘルパー | クラフター収集品</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>ギャザクラヘルパー</h1>
+    <p>クラフター収集品(スクリップ納品)とレシピツリー</p>
+    <nav class="nav" aria-label="ページ切り替え">
+      <a href="index.html">収集品(ギャザラー)</a>
+      <a href="collect.html" aria-current="page">収集品(クラフター)</a>
+      <a href="custom.html">お得意様(ギャザラー)</a>
+      <a href="crafter.html">お得意様(クラフター)</a>
+      <a href="quest.html">クラスクエスト</a>
+      <a href="help.html">使い方</a>
+    </nav>
+  </div>
+</header>
+
+<section class="filters" aria-label="フィルタ">
+  <div class="filter-group">
+    <span class="filter-label">製作クラス</span>
+    <div class="chips" id="craftFilter"></div>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">レベル帯</span>
+    <div class="chips" id="bandFilter"></div>
+  </div>
+</section>
+
+<main class="cl-layout">
+  <section class="cl-list-wrap">
+    <h2>収集品 <span id="listCount" class="count"></span> <span class="hint">選ぶとレシピが出ます</span></h2>
+    <div id="list" class="cl-list"></div>
+  </section>
+
+  <section id="detail" class="cl-detail" aria-live="polite"></section>
+</main>
+
+<footer>
+  <p>データ: 2026年12月(パッチ7.58)時点。収集品の一覧・収集価値・スクリップ枚数・レシピはゲーム内データ(XIVAPI経由)、
+  素材の入手元(採集場所・販売NPC・交換・ドロップ・釣り場)と座標は Garland Tools(7.5時点)によるものです。
+  入手元は代表的なものを数件だけ載せています。
+  ドロップはフィールドの敵だけで(IDの敵は載せていません)、座標は出現位置のおよその中心です(FFXIV Teamcraft のデータ)。
+  ◈ は最寄りのエーテライトで、同じエリア内でマップ座標の直線距離がいちばん近いものです(地形や高低差は考慮しません。街の中はエーテライト名だけ)。ドロップなど一部の入手元は元データに載っていないことがあります。
+  収集価値は完成時の品質の10分の1です。必要数は、完成個数が複数あるレシピを考慮して切り上げています。
+  マーケットボードの価格や、製作に必要なステータス・手順は含みません。データは data-collect.js(自動生成)にあります。</p>
+</footer>
+
+<script src="data-collect.js"></script>
+<script src="tree.js"></script>
+<script src="collect.js"></script>
+</body>
+</html>

@@ -1,0 +1,234 @@
+(() => {
+  const STORE_KEY = "ff14-gatherer-helper:quest:v1";
+  const $ = (id) => document.getElementById(id);
+  // 採集クラス(納品物は作らずに採る)。クラス → 先に見せる入手方法
+  const GATHER = { MIN: "g", BTN: "g", FSH: "f" };
+  const gatherKind = (q) => GATHER[CL_CRAFTS[q.craft].key] || null;
+  const QUESTS = new Map(CL_QUESTS.map((q) => [q.id, q]));
+
+  // ---- 状態 ----
+  // sel: 素材を合算するクエスト / done: 完了済み / buy: 作らずに調達する中間素材
+  const state = { craft: 0, hideDone: false, sel: new Set(), done: new Set(), buy: new Set(), have: new Set(), made: new Set(), foldSum: false }; // have: もう足りている素材
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (s) {
+      if (Number.isInteger(s.craft) && CL_CRAFTS[s.craft]) state.craft = s.craft;
+      state.hideDone = !!s.hideDone;
+      const ids = (a) => (Array.isArray(a) ? a.filter((id) => QUESTS.has(id)) : []);
+      state.done = new Set(ids(s.done));
+      state.sel = new Set(ids(s.sel).filter((id) => QUESTS.get(id).items.length && !state.done.has(id)));
+      if (Array.isArray(s.buy)) state.buy = new Set(s.buy.filter((id) => CL_ITEMS.has(id)));
+      if (Array.isArray(s.have)) state.have = new Set(s.have.filter((id) => CL_ITEMS.has(id)));
+      state.foldSum = !!s.foldSum;
+      if (Array.isArray(s.made)) state.made = new Set(s.made.filter((k) => typeof k === "string" && /^\d+-\d+$/.test(k)));
+    }
+  } catch (_) { /* 保存データが壊れていたら既定値 */ }
+
+  const save = () => {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        craft: state.craft, hideDone: state.hideDone, sel: [...state.sel], done: [...state.done], buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum,
+      }));
+    } catch (_) { /* 保存不可でも動作は継続 */ }
+  };
+
+  /** 選択中のクエスト(クラス順 → レベル順。CL_QUESTS がその順) */
+  const selected = () => CL_QUESTS.filter((q) => state.sel.has(q.id));
+
+  // 採掘・園芸・漁師クエストの納品物は、店で買えるものでも採集場所・釣り場を先に見せる
+  const gatherRoots = new Map(CL_QUESTS.filter(gatherKind).flatMap((q) => q.items.map((g) => [g.id, gatherKind(q)])));
+  const closed = new Set();
+  const tree = CLTree({
+    // レシピが複数クラスにある素材は、選んだクエストのクラスを優先する
+    crafts: () => [...new Set([...selected().map((q) => q.craft), state.craft])],
+    buy: state.buy, have: state.have, made: state.made, folded: () => state.foldSum, closed,
+    firstKind: (item) => gatherRoots.get(item.id) || null,
+  });
+  const { esc, num } = tree;
+
+  // ---- 表示の部品 ----
+  const itemsText = (q) => q.items.map((g) => `${esc(CL_ITEMS.get(g.id).name)} ×${g.n}`).join("、");
+  const badges = (q) => `${q.hq ? '<span class="q-badge hq">HQ</span>' : ""}${
+    q.materia ? `<span class="q-badge mat">${esc(q.materia)}</span>` : ""}`;
+
+  // マテリア指定は最後の納品物にかかる(ジャーナルの「◯◯のついた◯◯」の並び)
+  const materiaTarget = (q) => CL_ITEMS.get(q.items[q.items.length - 1].id).name;
+
+  // ---- 一覧 ----
+  function renderList() {
+    const all = CL_QUESTS.filter((q) => q.craft === state.craft);
+    const doneN = all.filter((q) => state.done.has(q.id)).length;
+    const list = all.filter((q) => !(state.hideDone && state.done.has(q.id)));
+    $("listCount").textContent = `完了 ${doneN}/${all.length}`;
+    $("list").innerHTML = list.length ? list.map((q) => {
+      const done = state.done.has(q.id), has = q.items.length > 0;
+      return `<div class="q-item${done ? " done" : ""}">
+        <button type="button" class="cl-item q-pick" data-id="${q.id}" aria-pressed="${state.sel.has(q.id)}" ${has && !done ? "" : "disabled"}>
+          <span class="cl-item-name"><span class="q-lv">Lv${q.lv}</span> ${esc(q.name)}</span>
+          <span class="cl-item-meta">${has ? `<span>${itemsText(q)}</span>${badges(q)}` : "<span>納品なし(会話など)</span>"}</span>
+        </button>
+        <button type="button" class="q-done" data-done="${q.id}" aria-pressed="${done}" title="完了済みにする / 戻す">済</button>
+      </div>`;
+    }).join("") : '<p class="empty">このクラスのクエストはすべて完了済みです。</p>';
+  }
+
+  // ---- 詳細 ----
+  function questCard(q) {
+    const c = CL_CRAFTS[q.craft];
+    const notes = [];
+    if (q.hq) notes.push("HQ品を納品");
+    if (q.materia) notes.push(`${materiaTarget(q)}に${q.materia}を装着して納品`);
+    return `<article class="q-card">
+      <div class="q-card-head">
+        <div>
+          <h3><span class="q-lv">${esc(c.short)} Lv${q.lv}</span> ${esc(q.name)} ${badges(q)}</h3>
+          <div class="sub">依頼人 ${esc(q.issuer)} ・ ${esc(q.place)}${notes.length ? ` ・ ${notes.map(esc).join(" ・ ")}` : ""}</div>
+        </div>
+        <span class="q-card-btns">
+          <button type="button" class="ghost" data-act="finish" data-id="${q.id}" title="完了済みにして選択から外す">完了にする</button>
+          <button type="button" class="ghost" data-act="drop" data-id="${q.id}" title="選択から外す">外す</button>
+        </span>
+      </div>
+      <ul class="tree root">${q.items.map((g) => tree.nodeHtml(g.id, g.n, true, q.craft)).join("")}</ul>
+    </article>`;
+  }
+
+  function renderDetail() {
+    const qs = selected();
+    if (!qs.length) {
+      $("detail").innerHTML = `<p class="empty cl-placeholder">左の一覧からクエストを選ぶと、納品物のレシピと素材の入手方法を表示します。
+        複数選ぶと、必要な素材とクリスタルの合計が出ます。「済」を押すと完了済みとして記録します。</p>`;
+      return;
+    }
+    // 同じ納品物が複数のクエストにあれば合算される(tree.totals 側)
+    const roots = qs.flatMap((q) => q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft })));
+    const mats = new Map();
+    for (const q of qs) if (q.materia) mats.set(q.materia, (mats.get(q.materia) || 0) + 1);
+    const classes = [...new Set(qs.map((q) => CL_CRAFTS[q.craft].short))];
+    $("detail").innerHTML = `
+      <div class="cl-head">
+        <div>
+          <h2>選択中のクエスト ${qs.length}件</h2>
+          <div class="sub">${classes.map(esc).join("・")} ・ 納品物 ${num(roots.reduce((a, r) => a + r.n, 0))}個</div>
+        </div>
+        <button type="button" class="ghost" data-act="clear">すべての選択を解除</button>
+      </div>
+      <h3 class="cl-h3">必要素材の合計 <span class="hint">選択中の${qs.length}件ぶん ・ 入手方法ごと</span></h3>
+      ${mats.size ? `<p class="q-note">ほかに装着用のマテリアが必要: ${[...mats].map(([m, n]) => `${esc(m)} ×${n}`).join("、")}</p>` : ""}
+      ${tree.summaryHtml(roots)}
+      <h3 class="cl-h3">クエストごとのレシピ <span class="hint">中間素材は「作る / 調達」を切り替えられます。個数はその枝だけの数で、合計は上が正確です</span></h3>
+      ${qs.map(questCard).join("")}`;
+  }
+
+  function render() {
+    renderList();
+    renderDetail();
+  }
+
+  // ---- 操作 ----
+  const setDone = (id, done) => {
+    if (done) { state.done.add(id); state.sel.delete(id); } else state.done.delete(id);
+  };
+
+  const cf = $("craftFilter");
+  cf.innerHTML = CL_CRAFTS.map((k, i) =>
+    `<button type="button" class="chip" data-craft="${i}" aria-pressed="${i === state.craft}" title="${esc(k.label)}">${esc(k.short)}</button>`).join("");
+  cf.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-craft]");
+    if (!b) return;
+    state.craft = Number(b.dataset.craft);
+    for (const o of cf.querySelectorAll("button")) o.setAttribute("aria-pressed", o === b);
+    save();
+    renderList();
+  });
+
+  $("hideDone").setAttribute("aria-pressed", state.hideDone);
+  $("hideDone").addEventListener("click", () => {
+    state.hideDone = !state.hideDone;
+    $("hideDone").setAttribute("aria-pressed", state.hideDone);
+    save();
+    renderList();
+  });
+
+  $("selAll").addEventListener("click", () => {
+    for (const q of CL_QUESTS) if (q.craft === state.craft && q.items.length && !state.done.has(q.id)) state.sel.add(q.id);
+    save();
+    render();
+  });
+  $("selNone").addEventListener("click", () => {
+    for (const q of CL_QUESTS) if (q.craft === state.craft) state.sel.delete(q.id);
+    save();
+    render();
+  });
+
+  $("list").addEventListener("click", (e) => {
+    const d = e.target.closest("button[data-done]");
+    if (d) {
+      const id = Number(d.dataset.done);
+      setDone(id, !state.done.has(id));
+      save();
+      render();
+      return;
+    }
+    const b = e.target.closest("button[data-id]");
+    if (!b) return;
+    const id = Number(b.dataset.id), q = QUESTS.get(id);
+    if (!q || !q.items.length || state.done.has(id)) return;
+    state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id);
+    save();
+    render();
+  });
+
+  $("detail").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]");
+    if (!b) return;
+    const act = b.dataset.act, id = Number(b.dataset.id);
+    if (act === "have-clear") { state.have.clear(); save(); renderDetail(); return; }
+    if (act === "made-clear") { state.made.clear(); save(); renderDetail(); return; }
+    if (act === "buy") {
+      e.preventDefault(); // summary の中にあるので、開閉はさせない
+      b.dataset.v === "1" ? state.buy.add(id) : state.buy.delete(id);
+      save();
+      renderDetail();
+      return;
+    }
+    if (act === "finish") setDone(id, true);
+    else if (act === "drop") state.sel.delete(id);
+    else if (act === "clear") state.sel.clear();
+    else return;
+    save();
+    render();
+  });
+
+  $("detail").addEventListener("change", (e) => {
+    if (e.target.dataset && e.target.dataset.made) {
+      e.target.checked ? state.made.add(e.target.dataset.made) : state.made.delete(e.target.dataset.made);
+      save();
+      renderDetail();
+      return;
+    }
+    if (e.target.dataset && e.target.dataset.have) {
+      const id = Number(e.target.dataset.have);
+      e.target.checked ? state.have.add(id) : state.have.delete(id);
+      save();
+      renderDetail();
+      return;
+    }
+  });
+
+  // toggle はバブリングしないのでキャプチャで拾う
+  $("detail").addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (d.dataset && d.dataset.fold === "sum") { state.foldSum = !d.open; save(); return; }
+    if (!d.dataset || !d.dataset.id) return;
+    d.open ? closed.delete(Number(d.dataset.id)) : closed.add(Number(d.dataset.id));
+  }, true);
+
+  // フィルタ欄は折り返すと高さが変わる。一覧を貼り付ける位置をそれに合わせる
+  const filters = document.querySelector(".filters");
+  const fitSticky = () => document.documentElement.style.setProperty("--filters-h", `${filters.offsetHeight}px`);
+  window.addEventListener("resize", fitSticky);
+
+  fitSticky();
+  render();
+})();

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FF14 ギャザクラヘルパー | お得意様取引(クラフター)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>ギャザクラヘルパー</h1>
+    <p>お得意様取引(クラフターの納品物)</p>
+    <nav class="nav" aria-label="ページ切り替え">
+      <a href="index.html">収集品(ギャザラー)</a>
+      <a href="collect.html">収集品(クラフター)</a>
+      <a href="custom.html">お得意様(ギャザラー)</a>
+      <a href="crafter.html" aria-current="page">お得意様(クラフター)</a>
+      <a href="quest.html">クラスクエスト</a>
+      <a href="help.html">使い方</a>
+    </nav>
+  </div>
+  <div class="week">
+    <div class="week-count">
+      <span class="clock-label">今週の納品</span>
+      <span class="clock-time"><span id="totalDone">0</span><small>/<span id="totalMax">12</span></small></span>
+    </div>
+    <div class="week-side">
+      <div class="pips total" id="totalPips" aria-hidden="true"></div>
+      <div class="week-reset">リセットまで <b id="resetIn">--:--:--</b> <span id="resetAt"></span></div>
+    </div>
+  </div>
+</header>
+
+<section class="filters" aria-label="フィルタ">
+  <div class="filter-group">
+    <span class="filter-label">製作クラス</span>
+    <div class="chips" id="craftFilter"></div>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">表示</span>
+    <div class="chips">
+      <button type="button" class="chip" id="hideDone" aria-pressed="false">納品済みを隠す</button>
+      <button type="button" class="chip" id="hideLocked" aria-pressed="false">未解放を隠す</button>
+    </div>
+  </div>
+  <div class="filter-group push">
+    <button type="button" class="ghost" id="resetWeek">今週の記録をクリア</button>
+  </div>
+</section>
+
+<main>
+  <section>
+    <h2>今週の買い物リスト <span class="hint">残り回数ぶんの素材とクリスタル</span></h2>
+    <div id="shopping"></div>
+  </section>
+
+  <section>
+    <h2>依頼人 <span id="clientCount" class="count"></span>
+      <span class="hint">満足度ランクを選ぶと依頼品が出ます。丸をクリックで納品回数を記録</span></h2>
+    <div id="clients" class="clients"></div>
+  </section>
+</main>
+
+<footer>
+  <p>データ: 2026年12月(パッチ7.58)時点のゲーム内データ(XIVAPI経由)。週間リセットは毎週火曜17:00(日本時間)。
+  納品は全依頼人あわせて週12回・1人あたり週6回まで。この回数と満足度ランクはギャザラーの納品と共通なので、「お得意様(ギャザラー)」ページの記録とつながっています。
+  納品物はどれもクラフター8クラスすべてで製作でき、クラスによる違いは使うクリスタルだけです。素材は依頼人の近くのNPCがギルで販売しています。
+  収集価値は完成時の品質の10分の1です。工数・品質上限・耐久はレシピの値で、必要なステータスや手順は含みません。
+  ランク5の週替わり依頼品とボーナス対象はサーバー側で決まるため自動表示できません。ゲーム内で確認して選んでください。
+  素材を売るNPCの座標は Garland Tools のデータによるものです。データは data-crafter.js で編集できます。</p>
+</footer>
+
+<script src="data-custom.js"></script>
+<script src="data-crafter.js"></script>
+<script src="week.js"></script>
+<script src="crafter.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FF14 ギャザクラヘルパー | スクリップ収集品タイムライン</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>ギャザクラヘルパー</h1>
+    <p>スクリップ収集品タイムライン(未知の採集場所)</p>
+    <nav class="nav" aria-label="ページ切り替え">
+      <a href="index.html" aria-current="page">収集品(ギャザラー)</a>
+      <a href="collect.html">収集品(クラフター)</a>
+      <a href="custom.html">お得意様(ギャザラー)</a>
+      <a href="crafter.html">お得意様(クラフター)</a>
+      <a href="quest.html">クラスクエスト</a>
+      <a href="help.html">使い方</a>
+    </nav>
+  </div>
+  <div class="clock">
+    <div class="clock-main">
+      <span class="clock-label">ET</span>
+      <span id="etClock" class="clock-time">--:--</span>
+      <span id="etMode" class="badge">自動</span>
+    </div>
+    <div class="clock-set">
+      <label for="etInput">ETを設定</label>
+      <input type="time" id="etInput">
+      <button id="etApply" type="button">設定</button>
+      <button id="etSync" type="button" class="ghost">現在時刻に同期</button>
+    </div>
+  </div>
+</header>
+
+<section class="filters" aria-label="フィルタ">
+  <div class="filter-group">
+    <span class="filter-label">クラス</span>
+    <div class="seg" id="jobFilter">
+      <button type="button" data-job="ALL">両方</button>
+      <button type="button" data-job="MIN">採掘師</button>
+      <button type="button" data-job="BTN">園芸師</button>
+    </div>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">レベル帯</span>
+    <div class="chips" id="bandFilter"></div>
+  </div>
+  <div class="filter-group">
+    <span class="filter-label">スクリップ</span>
+    <div class="chips" id="scripFilter"></div>
+  </div>
+</section>
+
+<main>
+  <section>
+    <h2>採集可能 <span id="nowCount" class="count"></span></h2>
+    <div id="nowList" class="cards"></div>
+  </section>
+
+  <section>
+    <h2>次の収集品 <span class="hint">出現が近い順</span></h2>
+    <div id="nextList"></div>
+  </section>
+
+  <section>
+    <h2>24時間タイムライン <span class="hint">ET基準 / 縦線が現在時刻</span></h2>
+    <div class="legend">
+      <span><i class="sw min"></i>採掘師</span>
+      <span><i class="sw btn"></i>園芸師</span>
+    </div>
+    <div id="timeline" class="timeline"></div>
+  </section>
+</main>
+
+<footer>
+  <p>データ: 2026年12月(パッチ7.58)時点。未知の採集場所は1日2回(12時間おき)、各ET2時間出現。
+  時間制限のない通常採集場所の収集品は対象外です。「※」付きは日本語名が未確認(英語名を併記)。
+  Lv51-80のエリア名・エーテライト名は英語資料からの翻訳です。データは data.js で編集できます。</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="et.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

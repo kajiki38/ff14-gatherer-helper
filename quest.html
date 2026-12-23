@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FF14 ギャザクラヘルパー | クラスクエスト</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>ギャザクラヘルパー</h1>
+    <p>クラスクエストの納品物と、選んだクエストに必要な素材の合計</p>
+    <nav class="nav" aria-label="ページ切り替え">
+      <a href="index.html">収集品(ギャザラー)</a>
+      <a href="collect.html">収集品(クラフター)</a>
+      <a href="custom.html">お得意様(ギャザラー)</a>
+      <a href="crafter.html">お得意様(クラフター)</a>
+      <a href="quest.html" aria-current="page">クラスクエスト</a>
+      <a href="help.html">使い方</a>
+    </nav>
+  </div>
+</header>
+
+<section class="filters" aria-label="フィルタ">
+  <div class="filter-group">
+    <span class="filter-label">クラス</span>
+    <div class="chips" id="craftFilter"></div>
+  </div>
+  <div class="filter-group">
+    <button type="button" class="chip" id="hideDone" aria-pressed="false">完了を隠す</button>
+  </div>
+</section>
+
+<main class="cl-layout">
+  <section class="cl-list-wrap">
+    <h2>クエスト <span id="listCount" class="count"></span> <span class="hint">選ぶと右に素材が出ます(複数可)</span></h2>
+    <div class="q-tools">
+      <button type="button" class="ghost" id="selAll">未完了をすべて選択</button>
+      <button type="button" class="ghost" id="selNone">このクラスの選択を解除</button>
+    </div>
+    <div id="list" class="cl-list"></div>
+  </section>
+
+  <section id="detail" class="cl-detail" aria-live="polite"></section>
+</main>
+
+<footer>
+  <p>データ: 2026年12月(パッチ7.58)時点。対象はクラフター8クラス(木工・鍛冶・甲冑・彫金・革細工・裁縫・錬金・調理)と、採掘・園芸・漁師のクラスクエスト(Lv1〜70、各22件)です。
+  Lv70より先のクラフター・ギャザラーの連続クエスト(クリスタリウム、学術都市、ワチュメキメキなどの納品)は含みません。
+  クエストと納品物・レシピはゲーム内データ(XIVAPI経由)です。個数・HQ指定・マテリア指定はジャーナルの文面から読み取っています。
+  HQの印がないクエストは、文面にHQの指定が見当たらなかったものです。
+  素材の入手元と座標は Garland Tools(7.5時点)によるもので、代表的なものを数件だけ載せています。
+  ドロップはフィールドの敵だけで(IDの敵は載せていません)、座標は出現位置のおよその中心です(FFXIV Teamcraft のデータ)。
+  ◈ は最寄りのエーテライトで、同じエリア内でマップ座標の直線距離がいちばん近いものです(地形や高低差は考慮しません。街の中はエーテライト名だけ)。
+  納品物そのものをマーケットボードで買う方法や、製作に必要なステータス・手順は含みません。データは data-quest.js(自動生成)にあります。</p>
+</footer>
+
+<script src="data-quest.js"></script>
+<script src="tree.js"></script>
+<script src="quest.js"></script>
+</body>
+</html>

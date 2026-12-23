@@ -58,7 +58,20 @@
   const materiaTarget = (q) => CL_ITEMS.get(q.items[q.items.length - 1].id).name;
 
   // ---- 一覧 ----
+  // クラスのタブ: 全クエストが完了済みのクラスに印を付ける
+  function renderTabs() {
+    for (const b of $("craftFilter").querySelectorAll("button[data-craft]")) {
+      const i = Number(b.dataset.craft), k = CL_CRAFTS[i];
+      const all = CL_QUESTS.filter((q) => q.craft === i);
+      const done = all.length > 0 && all.every((q) => state.done.has(q.id));
+      b.classList.toggle("all-done", done);
+      b.textContent = done ? `${k.short} ✓` : k.short;
+      b.title = done ? `${k.label}(クラスクエストはすべて完了)` : k.label;
+    }
+  }
+
   function renderList() {
+    renderTabs();
     const all = CL_QUESTS.filter((q) => q.craft === state.craft);
     const doneN = all.filter((q) => state.done.has(q.id)).length;
     const list = all.filter((q) => !(state.hideDone && state.done.has(q.id)));

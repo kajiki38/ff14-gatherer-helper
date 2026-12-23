@@ -4,6 +4,9 @@
   // 採集クラス(納品物は作らずに採る)。クラス → 先に見せる入手方法
   const GATHER = { MIN: "g", BTN: "g", FSH: "f" };
   const gatherKind = (q) => GATHER[CL_CRAFTS[q.craft].key] || null;
+  // Lv61以降のクラフタークエストの納品物はクエスト専用の製作品。素材の合計と製作の順番には入れない
+  const special = (q) => !gatherKind(q) && q.lv > 60 && q.items.length > 0;
+  const SPECIAL_NOTE = "クエスト専用の製作品のため、素材の合計と製作の順番には入れていません";
   const QUESTS = new Map(CL_QUESTS.map((q) => [q.id, q]));
 
   // ---- 状態 ----
@@ -65,7 +68,7 @@
       return `<div class="q-item${done ? " done" : ""}">
         <button type="button" class="cl-item q-pick" data-id="${q.id}" aria-pressed="${state.sel.has(q.id)}" ${has && !done ? "" : "disabled"}>
           <span class="cl-item-name"><span class="q-lv">Lv${q.lv}</span> ${esc(q.name)}</span>
-          <span class="cl-item-meta">${has ? `<span>${itemsText(q)}</span>${badges(q)}` : "<span>納品なし(会話など)</span>"}</span>
+          <span class="cl-item-meta">${has ? `<span>${itemsText(q)}</span>${badges(q)}${special(q) ? '<span class="q-badge sp" title="' + SPECIAL_NOTE + '">合計の対象外</span>' : ""}` : "<span>納品なし(会話など)</span>"}</span>
         </button>
         <button type="button" class="q-done" data-done="${q.id}" aria-pressed="${done}" title="完了済みにする / 戻す">済</button>
       </div>`;
@@ -89,7 +92,8 @@
           <button type="button" class="ghost" data-act="drop" data-id="${q.id}" title="選択から外す">外す</button>
         </span>
       </div>
-      <ul class="tree root">${q.items.map((g) => tree.nodeHtml(g.id, g.n, true, q.craft)).join("")}</ul>
+      ${special(q) ? `<p class="q-note sp">${itemsText(q)} ・ ${SPECIAL_NOTE}</p>`
+        : `<ul class="tree root">${q.items.map((g) => tree.nodeHtml(g.id, g.n, true, q.craft)).join("")}</ul>`}
     </article>`;
   }
 
@@ -101,7 +105,8 @@
       return;
     }
     // 同じ納品物が複数のクエストにあれば合算される(tree.totals 側)
-    const roots = qs.flatMap((q) => q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft })));
+    const roots = qs.filter((q) => !special(q)).flatMap((q) => q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft })));
+    const spN = qs.filter(special).length, total = qs.reduce((a, q) => a + q.items.reduce((b, g) => b + g.n, 0), 0);
     const mats = new Map();
     for (const q of qs) if (q.materia) mats.set(q.materia, (mats.get(q.materia) || 0) + 1);
     const classes = [...new Set(qs.map((q) => CL_CRAFTS[q.craft].short))];
@@ -109,13 +114,14 @@
       <div class="cl-head">
         <div>
           <h2>選択中のクエスト ${qs.length}件</h2>
-          <div class="sub">${classes.map(esc).join("・")} ・ 納品物 ${num(roots.reduce((a, r) => a + r.n, 0))}個</div>
+          <div class="sub">${classes.map(esc).join("・")} ・ 納品物 ${num(total)}個</div>
         </div>
         <button type="button" class="ghost" data-act="clear">すべての選択を解除</button>
       </div>
-      <h3 class="cl-h3">必要素材の合計 <span class="hint">選択中の${qs.length}件ぶん ・ 入手方法ごと</span></h3>
+      <h3 class="cl-h3">必要素材の合計 <span class="hint">選択中の${qs.length - spN}件ぶん ・ 入手方法ごと</span></h3>
       ${mats.size ? `<p class="q-note">ほかに装着用のマテリアが必要: ${[...mats].map(([m, n]) => `${esc(m)} ×${n}`).join("、")}</p>` : ""}
-      ${tree.summaryHtml(roots)}
+      ${spN ? `<p class="q-note sp">Lv61以降のクエスト ${spN}件は${SPECIAL_NOTE}</p>` : ""}
+      ${roots.length ? tree.summaryHtml(roots) : ""}
       <h3 class="cl-h3">クエストごとのレシピ <span class="hint">中間素材は「作る / 調達」を切り替えられます。個数はその枝だけの数で、合計は上が正確です</span></h3>
       ${qs.map(questCard).join("")}`;
   }

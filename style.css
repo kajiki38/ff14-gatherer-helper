@@ -397,6 +397,7 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 .q-badge.hq { color: var(--gold); }
 .q-badge.mat { color: var(--purple); }
 .q-note { margin: 0 0 8px; font-size: 13px; color: var(--purple); }
+.q-badge.sp, .q-note.sp { color: var(--muted); }
 .q-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
 .q-card-head { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
 .q-card-head h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }

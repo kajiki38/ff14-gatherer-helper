@@ -10,6 +10,36 @@
   --purple: #b79cf2;
   --orange: #f2a65a;
   --accent: #6fb6ff;
+  --fsh: #6fb6ff;      /* 漁師・釣り */
+  --gold: var(--gold);     /* 店売り・HQ・星 */
+  --red: #e58a8a;      /* ドロップ・ID */
+  --aeth: #8fd3e8;     /* 最寄りエーテライト */
+  --on-accent: #0d1620; /* アクセント色の上に載せる文字 */
+  --warn-bg: #4a3a1c;
+  --shadow: rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
+/* ライトモード(theme.js が <html data-theme="light"> を付ける) */
+:root[data-theme="light"] {
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --panel2: #e9edf2;
+  --line: #cfd6df;
+  --text: #1c2330;
+  --muted: #5d6877;
+  --min: #b4571a;
+  --btn: #1d7f46;
+  --purple: #6b46c1;
+  --orange: #b25a06;
+  --accent: #1667c7;
+  --fsh: #1667c7;
+  --gold: #8a6a00;
+  --red: #b83a3a;
+  --aeth: #0b7285;
+  --on-accent: #ffffff;
+  --warn-bg: #fbe9c8;
+  --shadow: rgba(30, 40, 60, .18);
+  color-scheme: light;
 }
 * { box-sizing: border-box; }
 body {
@@ -31,14 +61,14 @@ button, input { font: inherit; color: inherit; }
 .clock-label { color: var(--muted); font-weight: 600; }
 .clock-time { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
 .badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--panel2); color: var(--muted); }
-.badge.manual { background: #4a3a1c; color: var(--orange); }
+.badge.manual { background: var(--warn-bg); color: var(--orange); }
 .clock-set { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .clock-set label { color: var(--muted); font-size: 13px; }
 input[type="time"] {
-  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; color-scheme: dark;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
 }
 button {
-  background: var(--accent); color: #0d1620; border: 1px solid transparent; border-radius: 6px;
+  background: var(--accent); color: var(--on-accent); border: 1px solid transparent; border-radius: 6px;
   padding: 5px 12px; cursor: pointer; font-weight: 600;
 }
 button.ghost { background: transparent; color: var(--text); border-color: var(--line); font-weight: 400; }
@@ -56,7 +86,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   background: transparent; color: var(--muted); border: none; border-radius: 0; font-weight: 400; padding: 5px 14px;
 }
 .seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #0d1620; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border: 1px solid var(--line); border-radius: 14px; padding: 3px 12px; }
 .chip[aria-pressed="true"] { background: var(--panel2); color: var(--text); border-color: var(--accent); }
@@ -81,7 +111,7 @@ section h2 { font-size: 16px; margin: 20px 0 10px; display: flex; align-items: b
 .scrip { margin-left: auto; white-space: nowrap; }
 .scrip.purple { color: var(--purple); } .scrip.orange { color: var(--orange); }
 .card h3 { font-size: 15px; margin: 4px 0 0; overflow-wrap: anywhere; }
-.star { color: #f3d36b; margin-left: 2px; }
+.star { color: var(--gold); margin-left: 2px; }
 .unv { color: var(--muted); margin-left: 3px; font-weight: 400; cursor: help; }
 .en { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .place { margin-top: 4px; }
@@ -132,7 +162,7 @@ section h2 { font-size: 16px; margin: 20px 0 10px; display: flex; align-items: b
   position: fixed; z-index: 50; pointer-events: none; max-width: 320px;
   background: var(--panel2); border: 1px solid var(--line); border-left: 3px solid var(--muted);
   border-radius: 6px; padding: 8px 12px; font-size: 13px; line-height: 1.5;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .45);
+  box-shadow: 0 6px 18px var(--shadow);
 }
 .tl-tip[hidden] { display: none; }
 .tl-tip.min { border-left-color: var(--min); } .tl-tip.btn { border-left-color: var(--btn); }
@@ -250,7 +280,6 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 }
 
 /* ---- クラフター収集品 ---- */
-:root { --fsh: #6fb6ff; }
 .nav { flex-wrap: wrap; }
 .cl-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 0 24px; align-items: start; }
 .cl-list-wrap { position: sticky; top: var(--filters-h, 56px); max-height: calc(100vh - var(--filters-h, 56px) - 8px); display: flex; flex-direction: column; min-height: 0; }
@@ -272,7 +301,7 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 .qty { display: flex; align-items: center; gap: 6px; flex: none; }
 .qty input {
   width: 58px; text-align: center; background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
-  padding: 5px 4px; color-scheme: dark; font-variant-numeric: tabular-nums;
+  padding: 5px 4px; font-variant-numeric: tabular-nums;
 }
 .qty button { padding: 5px 10px; }
 
@@ -317,8 +346,8 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
   display: inline-block; min-width: 46px; text-align: center; font-size: 11px; line-height: 1.5;
   border-radius: 3px; padding: 0 5px; margin-right: 6px; background: var(--panel2); color: var(--muted);
 }
-.src-tag.g { color: var(--btn); } .src-tag.v { color: #f3d36b; } .src-tag.t { color: var(--purple); }
-.src-tag.f { color: var(--fsh); } .src-tag.d, .src-tag.i { color: #e58a8a; } .src-tag.m { color: var(--orange); }
+.src-tag.g { color: var(--btn); } .src-tag.v { color: var(--gold); } .src-tag.t { color: var(--purple); }
+.src-tag.f { color: var(--fsh); } .src-tag.d, .src-tag.i { color: var(--red); } .src-tag.m { color: var(--orange); }
 .src .job { font-size: 12px; margin-right: 2px; }
 .job.min { color: var(--min); } .job.btn { color: var(--btn); } .job.fsh { color: var(--fsh); }
 .timed { color: var(--orange); font-size: 12px; white-space: nowrap; }
@@ -361,7 +390,7 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 }
 .q-done[aria-pressed="true"] { background: var(--btn); border-color: var(--btn); color: var(--bg); font-weight: 700; }
 .q-badge { font-size: 11px; border-radius: 3px; padding: 0 5px; border: 1px solid currentColor; white-space: nowrap; }
-.q-badge.hq { color: #f3d36b; }
+.q-badge.hq { color: var(--gold); }
 .q-badge.mat { color: var(--purple); }
 .q-note { margin: 0 0 8px; font-size: 13px; color: var(--purple); }
 .q-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
@@ -383,10 +412,10 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 .sum-crystals { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .sum-have { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: flex-end; font-size: 13px; }
 .sum-have button { font-size: 12px; padding: 2px 10px; }
-.aeth { font-size: 12px; color: #8fd3e8; white-space: nowrap; }
+.aeth { font-size: 12px; color: var(--aeth); white-space: nowrap; }
 .aeth::before { content: "◈ "; }
 .also { font-size: 11px; border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; color: var(--muted); white-space: nowrap; }
-.also.v { color: #f3d36b; }
+.also.v { color: var(--gold); }
 .also.t { color: var(--purple); }
 .sum-fold > summary { cursor: pointer; font-size: 13px; padding: 4px 0; margin-bottom: 4px; user-select: none; }
 .sum-fold > summary:hover { color: var(--accent); }
@@ -424,3 +453,14 @@ main.help { max-width: 860px; line-height: 1.75; font-size: 14px; }
 .bk-file { font-size: 13px; color: var(--muted); display: inline-flex; gap: 8px; align-items: center; }
 .bk-msg { min-height: 1.5em; font-size: 13px; color: var(--btn); margin: 4px 0; }
 .bk-msg.bad { color: var(--orange); }
+
+/* テーマ切り替えボタン(theme.js がヘッダーのタブの右端に入れる) */
+.theme-toggle { margin-left: auto; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+  font-size: 12px; font-weight: 400; padding: 3px 12px; white-space: nowrap; }
+.theme-toggle:hover { color: var(--text); }
+
+/* アイテム検索 */
+.s-search { flex: 1 1 320px; }
+.s-input { flex: 1 1 200px; max-width: 420px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+.s-class { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 0; }
+.s-used { display: flex; flex-wrap: wrap; gap: 6px; }

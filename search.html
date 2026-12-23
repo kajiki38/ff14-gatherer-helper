@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FF14 ギャザクラヘルパー | アイテム検索</title>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>ギャザクラヘルパー</h1>
+    <p>アイテム名から、レシピと素材の入手方法をさかのぼる</p>
+    <nav class="nav" aria-label="ページ切り替え">
+      <a href="index.html">収集品(ギャザラー)</a>
+      <a href="collect.html">収集品(クラフター)</a>
+      <a href="custom.html">お得意様(ギャザラー)</a>
+      <a href="crafter.html">お得意様(クラフター)</a>
+      <a href="quest.html">クラスクエスト</a>
+      <a href="search.html" aria-current="page">アイテム検索</a>
+      <a href="help.html">使い方</a>
+    </nav>
+  </div>
+</header>
+
+<section class="filters" aria-label="検索">
+  <div class="filter-group s-search">
+    <label for="q" class="filter-label">アイテム名</label>
+    <input type="search" id="q" class="s-input" maxlength="40" autocomplete="off" placeholder="例: インゴット / ポーション / げんぼく" autofocus>
+    <button type="button" class="ghost" id="qClear">消す</button>
+  </div>
+</section>
+
+<main class="cl-layout">
+  <section class="cl-list-wrap">
+    <h2>検索結果 <span id="listCount" class="count"></span></h2>
+    <div id="list" class="cl-list"></div>
+  </section>
+
+  <section id="detail" class="cl-detail" aria-live="polite"></section>
+</main>
+
+<footer>
+  <p>データ: 2026年12月(パッチ7.58)時点。対象は、製作レシピのあるアイテムと、その素材になるアイテムです(製作にかかわらないアイテムは出ません)。
+  レシピとアイテム名はゲーム内データ(XIVAPI経由)、素材の入手元と座標は Garland Tools(7.5時点)によるものです。入手元は代表的なものを数件だけ載せています。
+  ドロップはフィールドの敵だけで(IDの敵は載せていません)、座標は出現位置のおよその中心です(FFXIV Teamcraft のデータ)。
+  ◈ は最寄りのエーテライトで、同じエリア内でマップ座標の直線距離がいちばん近いものです。
+  マーケットボードの価格や、製作に必要なステータス・手順は含みません。データは data-items.js(自動生成)にあります。</p>
+</footer>
+
+<script src="data-items.js"></script>
+<script src="tree.js"></script>
+<script src="search.js"></script>
+</body>
+</html>

@@ -403,9 +403,12 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 .chip.all-done, .chip.all-done[aria-pressed="true"] { color: var(--btn); }
 .chip.done-60, .chip.done-60[aria-pressed="true"] { color: var(--aeth); }
 .q-item .cl-item.t-row { cursor: default; }
-.t-head { margin-top: 10px; padding: 4px 2px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
-.t-head:first-child { margin-top: 0; }
+.t-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; align-items: start; padding: 6px 0; }
+.t-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+.t-card .cl-item { background: var(--bg); }
+.t-head { padding: 0 2px 4px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .t-head.all-done b { color: var(--btn); }
+.t-none { margin: 0; color: var(--muted); font-size: 13px; }
 .t-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .t-sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .q-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }

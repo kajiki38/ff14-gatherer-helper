@@ -12,13 +12,14 @@
 <header class="top">
   <div class="title">
     <h1>ギャザクラヘルパー</h1>
-    <p>クラスクエストの納品物と、選んだクエストに必要な素材の合計。友好部族クエストの完了チェック</p>
+    <p>クラスクエストの納品物と、選んだクエストに必要な素材の合計</p>
     <nav class="nav" aria-label="ページ切り替え">
       <a href="index.html">収集品(ギャザラー)</a>
       <a href="collect.html">収集品(クラフター)</a>
       <a href="custom.html">お得意様(ギャザラー)</a>
       <a href="crafter.html">お得意様(クラフター)</a>
       <a href="quest.html" aria-current="page">クラスクエスト</a>
+      <a href="tribe.html">友好部族</a>
       <a href="search.html">アイテム検索</a>
       <a href="help.html">使い方</a>
     </nav>
@@ -37,7 +38,7 @@
 
 <main class="cl-layout">
   <section class="cl-list-wrap">
-    <h2>クエスト <span id="listCount" class="count"></span> <span class="hint" id="listHint">選ぶと右に素材が出ます(複数可)</span></h2>
+    <h2>クエスト <span id="listCount" class="count"></span> <span class="hint">選ぶと右に素材が出ます(複数可)</span></h2>
     <div class="q-tools">
       <button type="button" class="ghost" id="selAll">未完了をすべて選択</button>
       <button type="button" class="ghost" id="selNone">このクラスの選択を解除</button>
@@ -57,13 +58,10 @@
   素材の入手元と座標は Garland Tools(7.5時点)によるもので、代表的なものを数件だけ載せています。
   ドロップはフィールドの敵だけで(IDの敵は載せていません)、座標は出現位置のおよその中心です(FFXIV Teamcraft のデータ)。
   ◈ は最寄りのエーテライトで、同じエリア内でマップ座標の直線距離がいちばん近いものです(地形や高低差は考慮しません。街の中はエーテライト名だけ)。
-  「友好部族」は、クラフター・ギャザラー向けの9部族(イクサル・モーグリ・ナマズオ・キタリ・ドワーフ・オミクロン・レポリット・マムージャ・ヨカフイ)の、一度きりのクエスト(開始と友好度ごとのストーリー)の完了チェックです。
-  デイリークエストは載せていません(納品物は受注時に受け取る素材とクリスタルで作るもの・その場で採るもので、事前に用意する素材がないため)。戦闘職向けの部族も載せていません。
   納品物そのものをマーケットボードで買う方法や、製作に必要なステータス・手順は含みません。データは data-quest.js(自動生成)にあります。</p>
 </footer>
 
 <script src="data-quest.js"></script>
-<script src="data-tribe.js"></script>
 <script src="tree.js"></script>
 <script src="quest.js"></script>
 </body>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FF14 ギャザクラヘルパー | 友好部族</title>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="copy.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="title">
+    <h1>ギャザクラヘルパー</h1>
+    <p>クラフター・ギャザラー向けの友好部族クエストの完了チェック</p>
+    <nav class="nav" aria-label="ページ切り替え">
+      <a href="index.html">収集品(ギャザラー)</a>
+      <a href="collect.html">収集品(クラフター)</a>
+      <a href="custom.html">お得意様(ギャザラー)</a>
+      <a href="crafter.html">お得意様(クラフター)</a>
+      <a href="quest.html">クラスクエスト</a>
+      <a href="tribe.html" aria-current="page">友好部族</a>
+      <a href="search.html">アイテム検索</a>
+      <a href="help.html">使い方</a>
+    </nav>
+  </div>
+</header>
+
+<section class="filters" aria-label="フィルタ">
+  <div class="filter-group">
+    <span class="filter-label">対象</span>
+    <div class="chips" id="kindFilter"></div>
+  </div>
+  <div class="filter-group">
+    <button type="button" class="chip" id="hideDone" aria-pressed="false">完了を隠す</button>
+  </div>
+  <div class="filter-group">
+    <span id="count" class="count"></span>
+  </div>
+</section>
+
+<main>
+  <div id="list" class="t-grid"></div>
+</main>
+
+<footer>
+  <p>データ: 2026年12月(パッチ7.58)時点。対象はクラフター・ギャザラー向けの9部族(イクサル・モーグリ・ナマズオ・キタリ・ドワーフ・オミクロン・レポリット・マムージャ・ヨカフイ)の、一度きりのクエスト(開始と友好度ごとのストーリー)です。
+  デイリークエストは載せていません(納品物は受注時に受け取る素材とクリスタルで作るもの・その場で採るもので、事前に用意する素材がないため)。戦闘職向けの部族も載せていません。
+  「どちらか一方」は2本のうち一方を選んで進めるクエストで、片方が済めば完了に数えます。
+  クエスト・友好度・依頼人・受注地はゲーム内データ(XIVAPI経由)です。データは data-tribe.js(自動生成)にあります。</p>
+</footer>
+
+<script src="data-tribe.js"></script>
+<script src="tribe.js"></script>
+</body>
+</html>

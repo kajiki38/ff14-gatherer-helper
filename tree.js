@@ -417,6 +417,9 @@ const CLTree = (opts) => {
     }).join("");
 
     // 製作は素材側から順に(材料になるものを先に作る)。その範囲で、クラスチェンジがなるべく少なくなるように並べる
+    // HQ で納品するルート(roots の hq)は、工程に HQ の印を付ける
+    const hqN = new Map();
+    for (const r of roots) if (r.hq) hqN.set(r.id, (hqN.get(r.id) || 0) + r.n);
     let madeN = 0, lastCraft = -1, changes = -1;
     const steps = craftOrder([...t.crafts].reverse()).map(({ item, r, n, times }) => {
       const key = `${item.id}-${r.craft}`, got = made.has(key);
@@ -424,7 +427,7 @@ const CLTree = (opts) => {
       const start = r.craft !== lastCraft;
       if (start) changes++;
       lastCraft = r.craft;
-      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label> <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
+      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label>${hqN.has(item.id) ? ` <span class="q-badge hq" title="HQ品を納品するクエストがあります">${hqN.get(item.id) < n ? `うち${num(hqN.get(item.id))}個はHQ` : "HQ"}</span>` : ""} <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
         r.yield > 1 ? ` ・ ${times}回製作(1回${r.yield}個)` : ""}</span></li>`;
     }).join("");
     const crystals = t.crystals.map(({ item, n }) => {

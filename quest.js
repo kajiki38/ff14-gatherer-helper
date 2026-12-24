@@ -118,7 +118,7 @@
       return;
     }
     // 同じ納品物が複数のクエストにあれば合算される(tree.totals 側)
-    const roots = qs.filter((q) => !special(q)).flatMap((q) => q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft })));
+    const roots = qs.filter((q) => !special(q)).flatMap((q) => q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft, hq: q.hq })));
     const spN = qs.filter(special).length, total = qs.reduce((a, q) => a + q.items.reduce((b, g) => b + g.n, 0), 0);
     const mats = new Map();
     for (const q of qs) if (q.materia) mats.set(q.materia, (mats.get(q.materia) || 0) + 1);

@@ -5,7 +5,7 @@
 
   // ---- 状態 ----
   // q: 検索語 / selected: 選んだアイテム / craft: 作るクラス(レシピが複数クラスにあるとき) / buy: 作らずに調達する中間素材
-  const state = { q: "", selected: null, craft: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false };
+  const state = { q: "", selected: null, craft: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false };
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (s) {
@@ -17,13 +17,14 @@
       if (Array.isArray(s.have)) state.have = new Set(s.have.filter((id) => CL_ITEMS.has(id)));
       if (Array.isArray(s.made)) state.made = new Set(s.made.filter((k) => typeof k === "string" && /^\d+-\d+$/.test(k)));
       state.foldSum = !!s.foldSum;
+      state.openInv = !!s.openInv;
     }
   } catch (_) { /* 保存データが壊れていたら既定値 */ }
   const save = () => {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
         q: state.q, selected: state.selected, craft: state.craft, qty: state.qty,
-        buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum,
+        buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum, openInv: state.openInv,
       }));
     } catch (_) { /* 保存不可でも動作は継続 */ }
   };
@@ -31,7 +32,7 @@
   const closed = new Set();
   const tree = CLTree({
     crafts: () => (state.craft == null ? [] : [state.craft]),
-    buy: state.buy, have: state.have, made: state.made, folded: () => state.foldSum, closed,
+    buy: state.buy, have: state.have, made: state.made, folded: () => state.foldSum, invOpen: () => state.openInv, closed,
   });
   const { esc, num } = tree;
 
@@ -209,6 +210,7 @@
   // toggle はバブリングしないのでキャプチャで拾う
   $("detail").addEventListener("toggle", (e) => {
     const d = e.target;
+    if (d.dataset && d.dataset.fold === "inv") { state.openInv = d.open; save(); return; }
     if (d.dataset && d.dataset.fold === "sum") { state.foldSum = !d.open; save(); return; }
     if (!d.dataset || !d.dataset.id) return;
     d.open ? closed.delete(Number(d.dataset.id)) : closed.add(Number(d.dataset.id));

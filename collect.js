@@ -11,7 +11,7 @@
 
   // ---- 状態 ----
   // buy: 製作できるが「作らずに調達する」と決めた中間素材の id
-  const state = { craft: 0, bands: new Set([BANDS[0]]), selected: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false }; // have: もう足りている素材
+  const state = { craft: 0, bands: new Set([BANDS[0]]), selected: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false }; // have: もう足りている素材
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (s) {
@@ -22,6 +22,7 @@
       if (Array.isArray(s.buy)) state.buy = new Set(s.buy.filter((id) => CL_ITEMS.has(id)));
       if (Array.isArray(s.have)) state.have = new Set(s.have.filter((id) => CL_ITEMS.has(id)));
       state.foldSum = !!s.foldSum;
+      state.openInv = !!s.openInv;
       if (Array.isArray(s.made)) state.made = new Set(s.made.filter((k) => typeof k === "string" && /^\d+-\d+$/.test(k)));
     }
   } catch (_) { /* 保存データが壊れていたら既定値 */ }
@@ -29,7 +30,7 @@
   const save = () => {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        craft: state.craft, bands: [...state.bands], selected: state.selected, qty: state.qty, buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum,
+        craft: state.craft, bands: [...state.bands], selected: state.selected, qty: state.qty, buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum, openInv: state.openInv,
       }));
     } catch (_) { /* 保存不可でも動作は継続 */ }
   };
@@ -37,7 +38,7 @@
   // ツリーの描画と集計は tree.js(クラスクエストのページと共用)
   // 利用者が閉じた枝。作る数を変えるたびに描き直すので、覚えておかないと全部開き直ってしまう
   const closed = new Set();
-  const tree = CLTree({ crafts: () => [state.craft], buy: state.buy, have: state.have, made: state.made, folded: () => state.foldSum, closed });
+  const tree = CLTree({ crafts: () => [state.craft], buy: state.buy, have: state.have, made: state.made, folded: () => state.foldSum, invOpen: () => state.openInv, closed });
   const nodeHtml = tree.nodeHtml;
   const summaryHtml = (rootId) => tree.summaryHtml([{ id: rootId, n: state.qty }]);
 
@@ -182,6 +183,7 @@
   // toggle はバブリングしないのでキャプチャで拾う
   $("detail").addEventListener("toggle", (e) => {
     const d = e.target;
+    if (d.dataset && d.dataset.fold === "inv") { state.openInv = d.open; save(); return; }
     if (d.dataset && d.dataset.fold === "sum") { state.foldSum = !d.open; save(); return; }
     if (!d.dataset || !d.dataset.id) return;
     d.open ? closed.delete(Number(d.dataset.id)) : closed.add(Number(d.dataset.id));

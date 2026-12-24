@@ -425,6 +425,9 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 .also.t { color: var(--purple); }
 .sum-fold > summary { cursor: pointer; font-size: 13px; padding: 4px 0; margin-bottom: 4px; user-select: none; }
 .sum-fold > summary:hover { color: var(--accent); }
+.inv-list { columns: 200px; column-gap: 24px; }
+.inv-list .sum-check { display: block; break-inside: avoid; padding: 1px 0; }
+.inv-crystals { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .steps li.step-class { display: block; margin: 8px 0 1px -20px; }
 .steps li.step-class:first-child { margin-top: 0; }
 .steps li.got { opacity: .45; }

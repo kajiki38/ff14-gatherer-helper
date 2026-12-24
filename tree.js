@@ -33,7 +33,8 @@ const CLTree = (opts) => {
    * 必要数の集計。同じ中間素材が複数の経路(や複数のルート)に出てくることがあるので、
    * 親をすべて処理してから(トポロジカル順で)必要数を合算し、完成個数で切り上げる。
    */
-  function totals(roots) {
+  // skipMade: 作成済みにチェックした工程の素材は数えない(その下の中間素材・素材もたどらない)
+  function totals(roots, skipMade) {
     // ルート(納品物)は必ず作る。クラス指定つきのルートはそのクラスのレシピで作る
     const rootNeed = new Map(); // id -> Map(レシピ -> 個数)
     for (const r of roots) {
@@ -80,6 +81,7 @@ const CLTree = (opts) => {
       for (const [r, n] of batches) {
         const times = Math.ceil(n / r.yield);
         crafts.push({ item, r, n, times });
+        if (skipMade && made.has(`${id}-${r.craft}`)) continue; // もう作ってあるので、素材は要らない
         for (const g of r.ings) need.set(g.id, (need.get(g.id) || 0) + g.n * times);
       }
     }
@@ -334,6 +336,15 @@ const CLTree = (opts) => {
 
   function summaryHtml(roots) {
     const t = totals(roots);
+    // 作成済みの工程ぶんを引いた残り。中間素材をたどって数え直すので、親子の両方にチェックがあっても二重には引かない
+    const tr = totals(roots, true);
+    const remN = new Map([...tr.leaves, ...tr.crystals].map((x) => [x.item.id, x.n]));
+    const remCraft = new Map(tr.crafts.map((x) => [`${x.item.id}-${x.r.craft}`, x.n]));
+    const left = (item) => remN.get(item.id) || 0;
+    const off = (item) => left(item) === 0; // もう集めなくてよい
+    const OFF = '<span class="also off">作成済みのため不要</span>';
+    const part = (l, n) => `×${num(l)} <span class="sub">(作成済みぶんを除く ・ 全体 ×${num(n)})</span>`;
+    const qty = (item, n) => { const l = left(item); return l === n ? `×${num(n)}` : l === 0 ? `×${num(n)} ${OFF}` : part(l, n); };
     // 入手元の候補が複数ある素材は、ほかの素材と同じエリアで済む候補を選ぶ。
     // まず候補に挙がる回数をエリアごとに数え、いちばん多いエリアの候補を採る(同数なら先頭 = 従来どおり)
     // 店で買えて、ギャザラーでも採れる(採集・釣り)素材は、店売りと採集の両方の表に出す。
@@ -389,24 +400,24 @@ const CLTree = (opts) => {
           const { item, n, zone, pick, spot } = l;
           if (k === "t") {
             const [cur, c, gain] = item.src.t[pick] || item.src.t[0];
-            curNeed.set(cur, (curNeed.get(cur) || 0) + (have.has(item.id) ? 0 : Math.ceil(n / gain) * c));
+            curNeed.set(cur, (curNeed.get(cur) || 0) + (have.has(item.id) ? 0 : Math.ceil(left(item) / gain) * c));
           }
           const shared = !!spot; // 座標のある入手元は、1種だけでも「場所の見出し → 素材」の順にそろえる
           let where = k === "m" ? '<span class="sub">マーケットボードなど</span>'
             : shared ? `${spot.detail}${spotNames.get(spot.key).size > 1 ? ` <span class="sub">${esc(spot.name)}</span>` : ""}`
             : (sourceLines(item, [k])[pick] || "").replace(/^<span class="src-tag[^>]*>[^<]*<\/span>/, "");
-          const got = have.has(item.id);
+          const chk = have.has(item.id), got = chk || off(item);
           if (l.both && k !== l.base) {
             where = `${l.base === "v" ? `<span class="also v">店売り ${num(item.src.v[0])}ギル</span>`
               : `<span class="also t">交換 ${esc(item.src.t[0][0])} ×${item.src.t[0][1]}${item.src.t[0][2] > 1 ? ` → ${item.src.t[0][2]}個` : ""}</span>`} ${where}`;
           }
           if (l.both && k === l.base) where = `${where} <span class="also">${l.self.map((g) => SRC_LABEL[g]).join("・")}でも入手可</span>`;
-          if (k === "v") { if (!got) cost += item.src.v[0] * n; where = `<span class="sub">計${num(item.src.v[0] * n)}ギル</span> ${where}`; }
+          if (k === "v") { if (!got) cost += item.src.v[0] * left(item); where = `<span class="sub">計${num(item.src.v[0] * left(item))}ギル</span> ${where}`; }
           let head = zone && zone !== lastZone ? `<div class="sum-zone">${esc(zone)}${inZone.get(zone) > 1 ? ` <span class="sub">${inZone.get(zone)}種</span>` : ""}</div>` : "";
           const spotKey = shared ? spot.key : null;
           if (shared && spotKey !== lastSpot) head += `<div class="sum-spot">${[...spotNames.get(spot.key)].map(esc).join("・")} ${spot.label}${spotN(l) > 1 ? ` <span class="sub">${spotN(l)}種</span>` : ""}</div>`;
           lastZone = zone; lastSpot = spotKey;
-          return `${head}<div class="sum-row${got ? " got" : ""}"><label class="sum-check"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> <b>${esc(item.name)}</b>${cp(item.name)} ×${num(n)}</label><div class="sum-where">${where}</div></div>`;
+          return `${head}<div class="sum-row${got ? " got" : ""}"><label class="sum-check"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> <b>${esc(item.name)}</b>${cp(item.name)} ${qty(item, n)}</label><div class="sum-where">${where}</div></div>`;
         }).join("");
       const curs = [...curNeed].map(([cur, need]) =>
         `<div class="sum-cur"><b>${esc(cur)}</b>${need ? ` ×${num(need)}` : ""} <span class="sub">${esc(curSource(cur))}</span></div>`).join("");
@@ -423,31 +434,43 @@ const CLTree = (opts) => {
     for (const r of roots) if (r.hq) hqN.set(r.id, (hqN.get(r.id) || 0) + r.n);
     let madeN = 0, lastCraft = -1, changes = -1;
     const steps = craftOrder([...t.crafts].reverse()).map(({ item, r, n, times }) => {
-      const key = `${item.id}-${r.craft}`, got = made.has(key);
-      if (got) madeN++;
+      const key = `${item.id}-${r.craft}`, chk = made.has(key), rn = chk ? n : remCraft.get(key) || 0, got = chk || rn === 0;
+      if (chk) madeN++;
       const start = r.craft !== lastCraft;
       if (start) changes++;
       lastCraft = r.craft;
-      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label>${cp(item.name)}${hqN.has(item.id) ? ` <span class="q-badge hq" title="HQ品を納品するクエストがあります">${hqN.get(item.id) < n ? `うち${num(hqN.get(item.id))}個はHQ` : "HQ"}</span>` : ""} <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
+      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${chk ? " checked" : ""}> <b>${esc(item.name)}</b> ${rn === n ? `×${num(n)}` : rn === 0 ? `×${num(n)} ${OFF}` : part(rn, n)}</label>${cp(item.name)}${hqN.has(item.id) ? ` <span class="q-badge hq" title="HQ品を納品するクエストがあります">${hqN.get(item.id) < n ? `うち${num(hqN.get(item.id))}個はHQ` : "HQ"}</span>` : ""} <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
         r.yield > 1 ? ` ・ ${times}回製作(1回${r.yield}個)` : ""}</span></li>`;
     }).join("");
     const crystals = t.crystals.map(({ item, n }) => {
-      const got = have.has(item.id);
-      if (got) haveN++;
-      return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> ${esc(item.name)} <b>×${num(n)}</b></label>${cp(item.name)}`;
+      const chk = have.has(item.id), got = chk || off(item);
+      if (chk) haveN++;
+      return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> ${esc(item.name)} ${qty(item, n)}</label>${cp(item.name)}`;
     }).join("");
     const total = t.leaves.length + t.crystals.length;
 
     // 時限の採集場所(未知・刻限など)は、出現時刻の早い順の表にもまとめる
-    const check = (item, n) => { const got = have.has(item.id); return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label>${cp(item.name)}`; };
+    const check = (item, n) => { const chk = have.has(item.id), got = chk || off(item); return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> <b>${esc(item.name)}</b> ${qty(item, n)}</label>${cp(item.name)}`; };
     const timedRows = leaves.filter((l) => l.k === "g").map((l) => ({ ...l, node: CL_NODES.get(l.item.src.g[1 + l.pick]) })).filter((l) => l.node.timed)
       .sort((a, b) => Math.min(...a.node.timed.times) - Math.min(...b.node.timed.times) || a.zone.localeCompare(b.zone, "ja") || a.item.id - b.item.id)
-      .map(({ item, n, node }) => `<tr class="${have.has(item.id) ? "got" : ""}">
+      .map(({ item, n, node }) => `<tr class="${have.has(item.id) || off(item) ? "got" : ""}">
         <td class="timed">ET ${node.timed.times.map(etTime).join(" / ")}</td>
         <td>${node.timed.minutes / 60}時間${node.timed.type ? ` ・ ${esc(node.timed.type)}` : ""}</td>
         <td>${check(item, n)}</td>
         <td><span class="job ${JOB_OF_KIND[node.kind]}">${esc(node.kind)}</span> Lv${node.lv} ${esc(node.zone)} ${xy(node)}${aeth(node)}</td>
       </tr>`).join("");
+
+    // 持ち物と見比べる用: 名前とチェックだけを、所持品を整頓したときの並び(item.so)で並べる。クリスタルは別タブなので最後
+    const invCheck = ({ item, n }) => { const chk = have.has(item.id), got = chk || off(item); return `<label class="sum-check${got ? " got" : ""}" title="${off(item) ? "作成済みのため不要" : `×${num(left(item))}`}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> ${esc(item.name)}</label>`; };
+    const so = (x) => (x.item.so == null ? 1e9 : x.item.so);
+    const invLeaves = [...t.leaves].sort((a, b) => so(a) - so(b) || a.item.id - b.item.id);
+    const inv = invLeaves.length + t.crystals.length ? `<details class="sum-fold inv-fold" data-fold="inv"${opts.invOpen && opts.invOpen() ? " open" : ""}>
+    <summary>持ち物チェック用の一覧 <span class="sub">名前だけ ・ 所持品を整頓したときの並び順 ・ クリックで表示/非表示</span></summary>
+    <div class="route inv">
+      ${invLeaves.length ? `<div class="inv-list">${invLeaves.map(invCheck).join("")}</div>` : ""}
+      ${t.crystals.length ? `<div class="inv-list inv-crystals">${t.crystals.map(invCheck).join("")}</div>` : ""}
+    </div>
+    </details>` : "";
 
     return `<details class="sum-fold" data-fold="sum"${opts.folded && opts.folded() ? "" : " open"}>
     <summary>素材の一覧 <span class="sub">チェック済み ${haveN} / ${total}種 ・ クリックで表示/非表示</span></summary>
@@ -460,6 +483,7 @@ const CLTree = (opts) => {
       <div class="sum-group sum-have"><span class="sub">足りている素材にチェックを付けられます</span> <span>チェック済み <b>${haveN}</b> / ${total}種</span>${haveN ? ' <button type="button" class="ghost" data-act="have-clear">チェックをすべて外す</button>' : ""}</div>
     </div>
     </details>
+    ${inv}
     ${t.crafts.length ? `<h3 class="cl-h3">製作の順番 <span class="hint">素材から順に ${t.crafts.length}工程 ・ クラスチェンジ ${Math.max(changes, 0)}回 ・ 作り終えたものにチェック</span></h3>
     <ol class="steps">${steps}</ol>
     <div class="sum-have steps-have"><span>作成済み <b>${madeN}</b> / ${t.crafts.length}工程</span>${madeN ? ' <button type="button" class="ghost" data-act="made-clear">チェックをすべて外す</button>' : ""}</div>` : ""}`;

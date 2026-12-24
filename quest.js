@@ -13,17 +13,23 @@
   const SAMEQ_NOTE = "NQとHQは別のスタックになるので、納品する個数ぶんを全部NQか全部HQでそろえます";
   const sameQBadge = (q) => (sameQ(q) ? `<span class="q-badge sq" title="${SAMEQ_NOTE}">品質をそろえる</span>` : "");
   const QUESTS = new Map(CL_QUESTS.map((q) => [q.id, q]));
+  // 友好部族クエスト(一度きりのもの)。完了の記録だけで、素材の合計には関わらない
+  const TRIBES = typeof CL_TRIBES !== "undefined" ? CL_TRIBES : [];
+  const TRIBE_Q = new Set(TRIBES.flatMap((t) => t.quests.map((q) => q.id)));
+  // 蒼天までに追加された部族
+  const TRIBE_OLD = new Set(["新生エオルゼア", "蒼天のイシュガルド"]);
 
   // ---- 状態 ----
   // sel: 素材を合算するクエスト / done: 完了済み / buy: 作らずに調達する中間素材
-  const state = { craft: 0, hideDone: false, sel: new Set(), done: new Set(), buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false }; // have: もう足りている素材
+  const state = { craft: 0, tribe: false, hideDone: false, sel: new Set(), done: new Set(), buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false }; // have: もう足りている素材
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (s) {
       if (Number.isInteger(s.craft) && CL_CRAFTS[s.craft]) state.craft = s.craft;
+      state.tribe = !!s.tribe && TRIBES.length > 0;
       state.hideDone = !!s.hideDone;
       const ids = (a) => (Array.isArray(a) ? a.filter((id) => QUESTS.has(id)) : []);
-      state.done = new Set(ids(s.done));
+      state.done = new Set(Array.isArray(s.done) ? s.done.filter((id) => QUESTS.has(id) || TRIBE_Q.has(id)) : []);
       state.sel = new Set(ids(s.sel).filter((id) => QUESTS.get(id).items.length && !state.done.has(id)));
       if (Array.isArray(s.buy)) state.buy = new Set(s.buy.filter((id) => CL_ITEMS.has(id)));
       if (Array.isArray(s.have)) state.have = new Set(s.have.filter((id) => CL_ITEMS.has(id)));
@@ -36,7 +42,7 @@
   const save = () => {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        craft: state.craft, hideDone: state.hideDone, sel: [...state.sel], done: [...state.done], buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum, openInv: state.openInv,
+        craft: state.craft, tribe: state.tribe, hideDone: state.hideDone, sel: [...state.sel], done: [...state.done], buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum, openInv: state.openInv,
       }));
     } catch (_) { /* 保存不可でも動作は継続 */ }
   };
@@ -79,10 +85,58 @@
       b.title = done ? `${k.label}(クラスクエストはすべて完了)`
         : done60 ? `${k.label}(Lv60(蒼天)までのクラスクエストは完了)` : k.label;
     }
+    const b = $("craftFilter").querySelector("button[data-tribe]");
+    if (!b) return;
+    const done = TRIBES.every(tribeDone);
+    const old = TRIBES.filter((t) => TRIBE_OLD.has(t.exp));
+    const doneOld = !done && old.length > 0 && old.every(tribeDone);
+    b.classList.toggle("all-done", done);
+    b.classList.toggle("done-60", doneOld);
+    b.textContent = done ? "友好部族 ✓" : doneOld ? "友好部族 ✓蒼天" : "友好部族";
+    b.title = done ? "友好部族クエスト(すべて完了)" : doneOld ? "友好部族クエスト(蒼天までの部族は完了)" : "友好部族クエスト";
+  }
+
+  // 二者択一のクエスト(組 alt が同じもの)は、どちらか一方が済めばその組は完了
+  function tribeCount(t) {
+    const groups = new Map();
+    let n = 0, d = 0;
+    for (const q of t.quests) {
+      if (q.alt) groups.set(q.alt, groups.get(q.alt) || state.done.has(q.id));
+      else { n++; if (state.done.has(q.id)) d++; }
+    }
+    for (const v of groups.values()) { n++; if (v) d++; }
+    return { n, d };
+  }
+  function tribeDone(t) { const c = tribeCount(t); return c.n > 0 && c.d === c.n; }
+
+  function renderTribeList() {
+    const cs = TRIBES.map(tribeCount);
+    $("listCount").textContent = `完了 ${cs.reduce((a, c) => a + c.d, 0)}/${cs.reduce((a, c) => a + c.n, 0)}`;
+    $("list").innerHTML = TRIBES.map((t, i) => {
+      const all = cs[i].d === cs[i].n;
+      const rows = t.quests.filter((q) => !(state.hideDone && state.done.has(q.id))).map((q) => {
+        const done = state.done.has(q.id);
+        return `<div class="q-item${done ? " done" : ""}">
+          <div class="cl-item t-row">
+            <span class="cl-item-name"><span class="q-lv">${q.rank ? "友好度 " + esc(q.rank) : "開始"}</span> ${esc(q.name)}</span>
+            <span class="cl-item-meta"><span>依頼人 ${esc(q.issuer)} ・ ${esc(q.place)}</span>${q.alt ? '<span class="q-badge sp" title="2つのうち、選んだ一方だけを進めるクエストです">どちらか一方</span>' : ""}</span>
+          </div>
+          <button type="button" class="q-done" data-done="${q.id}" aria-pressed="${done}" title="完了済みにする / 戻す">済</button>
+        </div>`;
+      }).join("");
+      return `<div class="t-head${all ? " all-done" : ""}">
+        <b>${esc(t.name)}${all ? " ✓" : ""}</b> <span class="t-count">${cs[i].d}/${cs[i].n}</span>
+        <div class="t-sub">${esc(t.group)} ・ ${esc(t.exp)} ・ ${esc(t.kind)} Lv${t.lv}〜 ・ ${esc(t.place)}</div>
+        ${t.pre.length ? `<div class="t-sub">開始の前提: ${t.pre.map((p) => "「" + esc(p) + "」").join(" ")}</div>` : ""}
+      </div>${rows}`;
+    }).join("");
   }
 
   function renderList() {
     renderTabs();
+    document.querySelector(".q-tools").hidden = state.tribe;
+    $("listHint").textContent = state.tribe ? "完了の記録だけ" : "選ぶと右に素材が出ます(複数可)";
+    if (state.tribe) { renderTribeList(); return; }
     const all = CL_QUESTS.filter((q) => q.craft === state.craft);
     const doneN = all.filter((q) => state.done.has(q.id)).length;
     const list = all.filter((q) => !(state.hideDone && state.done.has(q.id)));
@@ -172,11 +226,13 @@
 
   const cf = $("craftFilter");
   cf.innerHTML = CL_CRAFTS.map((k, i) =>
-    `<button type="button" class="chip" data-craft="${i}" aria-pressed="${i === state.craft}" title="${esc(k.label)}">${esc(k.short)}</button>`).join("");
+    `<button type="button" class="chip" data-craft="${i}" aria-pressed="${!state.tribe && i === state.craft}" title="${esc(k.label)}">${esc(k.short)}</button>`).join("")
+    + (TRIBES.length ? `<button type="button" class="chip" data-tribe="1" aria-pressed="${state.tribe}">友好部族</button>` : "");
   cf.addEventListener("click", (e) => {
-    const b = e.target.closest("button[data-craft]");
+    const b = e.target.closest("button[data-craft], button[data-tribe]");
     if (!b) return;
-    state.craft = Number(b.dataset.craft);
+    state.tribe = !!b.dataset.tribe;
+    if (!state.tribe) state.craft = Number(b.dataset.craft);
     for (const o of cf.querySelectorAll("button")) o.setAttribute("aria-pressed", o === b);
     save();
     renderList();

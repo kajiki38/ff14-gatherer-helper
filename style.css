@@ -381,6 +381,7 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 /* ---------- クラスクエスト ---------- */
 .src-tag.q { color: var(--accent); }
 .q-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.q-tools[hidden] { display: none; }
 .q-tools button { font-size: 12px; padding: 3px 10px; }
 .q-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; align-items: stretch; }
 .q-item .cl-item { width: 100%; }
@@ -401,6 +402,12 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 .q-badge.sq { color: var(--aeth); }
 .chip.all-done, .chip.all-done[aria-pressed="true"] { color: var(--btn); }
 .chip.done-60, .chip.done-60[aria-pressed="true"] { color: var(--aeth); }
+.q-item .cl-item.t-row { cursor: default; }
+.t-head { margin-top: 10px; padding: 4px 2px 2px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.t-head:first-child { margin-top: 0; }
+.t-head.all-done b { color: var(--btn); }
+.t-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.t-sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .q-card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
 .q-card-head { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
 .q-card-head h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }

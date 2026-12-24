@@ -7,6 +7,11 @@
   // Lv61以降のクラフタークエストの納品物はクエスト専用の製作品。素材の合計と製作の順番には入れない
   const special = (q) => !gatherKind(q) && q.lv > 60 && q.items.length > 0;
   const SPECIAL_NOTE = "クエスト専用の製作品のため、素材の合計と製作の順番には入れていません";
+  // 同じものを複数個納品するクラフタークエスト。NQ と HQ は別のスタックになるので、全部 NQ か全部 HQ でそろえる必要がある
+  // (HQ 指定のクエストはもともと全部 HQ なので、印は HQ だけにする)
+  const sameQ = (q) => !gatherKind(q) && !q.hq && q.items.some((g) => g.n > 1);
+  const SAMEQ_NOTE = "NQとHQは別のスタックになるので、納品する個数ぶんを全部NQか全部HQでそろえます";
+  const sameQBadge = (q) => (sameQ(q) ? `<span class="q-badge sq" title="${SAMEQ_NOTE}">品質をそろえる</span>` : "");
   const QUESTS = new Map(CL_QUESTS.map((q) => [q.id, q]));
 
   // ---- 状態 ----
@@ -52,7 +57,7 @@
 
   // ---- 表示の部品 ----
   const itemsText = (q) => q.items.map((g) => `${esc(CL_ITEMS.get(g.id).name)} ×${g.n}`).join("、");
-  const badges = (q) => `${q.hq ? '<span class="q-badge hq">HQ</span>' : ""}${
+  const badges = (q) => `${q.hq ? '<span class="q-badge hq">HQ</span>' : ""}${sameQBadge(q)}${
     q.materia ? `<span class="q-badge mat">${esc(q.materia)}</span>` : ""}`;
 
   // マテリア指定は最後の納品物にかかる(ジャーナルの「◯◯のついた◯◯」の並び)
@@ -94,6 +99,7 @@
     const c = CL_CRAFTS[q.craft];
     const notes = [];
     if (q.hq) notes.push("HQ品を納品");
+    if (sameQ(q)) notes.push(q.items.filter((g) => g.n > 1).map((g) => `${CL_ITEMS.get(g.id).name} ×${g.n}`).join("、") + " は全部NQか全部HQでそろえて納品");
     if (q.materia) notes.push(`${materiaTarget(q)}に${q.materia}を装着して納品`);
     return `<article class="q-card">
       <div class="q-card-head">
@@ -119,7 +125,7 @@
       return;
     }
     // 同じ納品物が複数のクエストにあれば合算される(tree.totals 側)
-    const roots = qs.filter((q) => !special(q)).flatMap((q) => q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft, hq: q.hq })));
+    const roots = qs.filter((q) => !special(q)).flatMap((q) => q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft, hq: q.hq, sq: sameQ(q) && g.n > 1 })));
     const spN = qs.filter(special).length, total = qs.reduce((a, q) => a + q.items.reduce((b, g) => b + g.n, 0), 0);
     const mats = new Map();
     for (const q of qs) if (q.materia) mats.set(q.materia, (mats.get(q.materia) || 0) + 1);

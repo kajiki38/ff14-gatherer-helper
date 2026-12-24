@@ -5,10 +5,12 @@
 
   // ---- 状態 ----
   // q: 検索語 / selected: 選んだアイテム / craft: 作るクラス(レシピが複数クラスにあるとき) / buy: 作らずに調達する中間素材
-  const state = { q: "", selected: null, craft: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false };
+  // view: 右側に出すもの("item" = 選んだアイテム / "list" = 作りたいものリスト)
+  const state = { view: "item", q: "", selected: null, craft: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false };
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (s) {
+      if (s.view === "list") state.view = "list";
       if (typeof s.q === "string") state.q = s.q.slice(0, 40);
       if (CL_ITEMS.has(s.selected)) state.selected = s.selected;
       if (Number.isInteger(s.craft) && CL_CRAFTS[s.craft]) state.craft = s.craft;
@@ -23,11 +25,68 @@
   const save = () => {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        q: state.q, selected: state.selected, craft: state.craft, qty: state.qty,
+        view: state.view, q: state.q, selected: state.selected, craft: state.craft, qty: state.qty,
         buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum, openInv: state.openInv,
       }));
     } catch (_) { /* 保存不可でも動作は継続 */ }
   };
+
+  // ---- 作りたいものリスト ----
+  // チェック(have / made)や「作る / 調達」は、1つのアイテムを見る画面とは別に持つ(互いに影響させない)
+  const LIST_KEY = "ff14-gatherer-helper:list:v1", MAX_ENTRIES = 100;
+  const craftsOf = (it) => [...new Set(it.recipes.map((r) => r.craft))];
+  const L = { items: [], buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false };
+  try {
+    const s = JSON.parse(localStorage.getItem(LIST_KEY) || "null");
+    if (s) {
+      const seen = new Set();
+      for (const e of Array.isArray(s.items) ? s.items : []) {
+        const it = e && CL_ITEMS.get(e.id);
+        if (!it || !it.recipes.length || seen.has(it.id) || L.items.length >= MAX_ENTRIES) continue;
+        seen.add(it.id);
+        const cs = craftsOf(it);
+        L.items.push({ id: it.id, craft: cs.includes(e.craft) ? e.craft : cs[0], n: Number.isInteger(e.n) && e.n >= 1 && e.n <= MAX_QTY ? e.n : 1 });
+      }
+      if (Array.isArray(s.buy)) L.buy = new Set(s.buy.filter((id) => CL_ITEMS.has(id)));
+      if (Array.isArray(s.have)) L.have = new Set(s.have.filter((id) => CL_ITEMS.has(id)));
+      if (Array.isArray(s.made)) L.made = new Set(s.made.filter((k) => typeof k === "string" && /^\d+-\d+$/.test(k)));
+      L.foldSum = !!s.foldSum;
+      L.openInv = !!s.openInv;
+    }
+  } catch (_) { /* 保存データが壊れていたら空のリスト */ }
+  const saveL = () => {
+    try {
+      localStorage.setItem(LIST_KEY, JSON.stringify({
+        items: L.items, buy: [...L.buy], have: [...L.have], made: [...L.made], foldSum: L.foldSum, openInv: L.openInv,
+      }));
+    } catch (_) { /* 保存不可でも動作は継続 */ }
+  };
+  const closedL = new Set();
+  const ltree = CLTree({
+    // レシピが複数クラスにある中間素材は、リストで使っているクラスを優先する
+    crafts: () => [...new Set(L.items.map((e) => e.craft))],
+    buy: L.buy, have: L.have, made: L.made, folded: () => L.foldSum, invOpen: () => L.openInv, closed: closedL,
+  });
+  // 必要数が増えるとき(追加・個数を増やす)は、そのアイテムで使う素材と工程のチェックを外す
+  function uncheckL(e) {
+    const t = ltree.totals([{ id: e.id, n: 1, craft: e.craft }]);
+    for (const x of t.leaves) L.have.delete(x.item.id);
+    const ids = new Set(t.crafts.map((x) => x.item.id));
+    for (const k of [...L.made]) if (ids.has(Number(k.split("-")[0]))) L.made.delete(k);
+  }
+  /** リストに足す。すでにあれば個数を足す。入らなかったら false */
+  function addToList(id, craft, n) {
+    let e = L.items.find((x) => x.id === id);
+    if (e) e.n = Math.min(MAX_QTY, e.n + n);
+    else {
+      if (L.items.length >= MAX_ENTRIES) return false;
+      e = { id, craft, n: Math.min(MAX_QTY, n) };
+      L.items.push(e);
+    }
+    uncheckL(e);
+    saveL();
+    return true;
+  }
 
   const closed = new Set();
   const tree = CLTree({
@@ -67,7 +126,6 @@
     return [...(usedIn.get(id) || [])].map((x) => CL_ITEMS.get(x));
   }
 
-  const craftsOf = (it) => [...new Set(it.recipes.map((r) => r.craft))];
   const metaText = (it) => {
     if (!it.recipes.length) return "素材";
     const cs = craftsOf(it), r = it.recipes[0];
@@ -79,14 +137,61 @@
     const { hits, total } = search(state.q);
     $("listCount").textContent = state.q.trim() ? (total > hits.length ? `${total}件中 ${hits.length}件を表示` : `${total}件`) : "";
     $("list").innerHTML = hits.length ? hits.map((it) =>
-      `<button type="button" class="cl-item" data-id="${it.id}" aria-pressed="${it.id === state.selected}">
+      `<button type="button" class="cl-item" data-id="${it.id}" aria-pressed="${state.view === "item" && it.id === state.selected}">
         <span class="cl-item-name">${esc(it.name)}</span>
         <span class="cl-item-meta"><span>${esc(metaText(it))}</span></span>
       </button>`).join("")
       : `<p class="empty">${state.q.trim() ? "見つかりませんでした。名前の一部だけで試してください(ひらがな・カタカナはどちらでも可)。" : "上の欄にアイテム名の一部を入れてください。例: インゴット、原木、ポーション"}</p>`;
   }
 
+  const qtyHtml = (n, attrs, label) => `<span class="qty">
+      <button type="button" class="ghost" data-act="${attrs.act}" data-id="${attrs.id}" data-d="-1" aria-label="1つ減らす">−</button>
+      <input type="number" class="wl-n" data-eq="${attrs.id}" min="1" max="${MAX_QTY}" value="${n}" inputmode="numeric" aria-label="${esc(label)}の個数">
+      <button type="button" class="ghost" data-act="${attrs.act}" data-id="${attrs.id}" data-d="1" aria-label="1つ増やす">＋</button>
+    </span>`;
+
+  function renderWish() {
+    $("listBtn").setAttribute("aria-pressed", state.view === "list");
+    $("listBtn").textContent = `作りたいものリスト(${L.items.length})`;
+    if (!L.items.length) {
+      $("detail").innerHTML = `<div class="cl-head"><div><h2>作りたいものリスト</h2></div></div>
+        <p class="empty cl-placeholder">まだ何も入っていません。左で検索してアイテムを選び、「リストに追加」を押してください。
+        入れたものすべてに必要な素材の合計と、製作の順番をここに表示します。</p>`;
+      return;
+    }
+    const roots = L.items.map((e) => ({ id: e.id, n: e.n, craft: e.craft }));
+    const rows = L.items.map((e) => {
+      const it = CL_ITEMS.get(e.id), cs = craftsOf(it), r = it.recipes.find((x) => x.craft === e.craft);
+      return `<div class="wl-row">
+        <div class="wl-main">
+          <button type="button" class="wl-name" data-act="l-open" data-id="${e.id}" title="このアイテムを開く">${esc(it.name)}</button>${typeof cpBtn === "function" ? cpBtn(it.name) : ""}
+          <span class="sub">${esc(CL_CRAFTS[e.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${r.yield > 1 ? ` ・ 1回${r.yield}個` : ""}</span>
+        </div>
+        ${cs.length > 1 ? `<div class="chips">${cs.map((c) =>
+          `<button type="button" class="chip" data-act="l-craft" data-id="${e.id}" data-craft="${c}" aria-pressed="${c === e.craft}" title="${esc(CL_CRAFTS[c].label)}">${esc(CL_CRAFTS[c].short)}</button>`).join("")}</div>` : ""}
+        ${qtyHtml(e.n, { act: "l-qty", id: e.id }, it.name)}
+        <button type="button" class="ghost wl-del" data-act="l-del" data-id="${e.id}" title="リストから外す">外す</button>
+      </div>`;
+    }).join("");
+    $("detail").innerHTML = `
+      <div class="cl-head">
+        <div>
+          <h2>作りたいものリスト ${L.items.length}件</h2>
+          <div class="sub">合計 ${num(L.items.reduce((a, e) => a + e.n, 0))}個 ・ 名前を押すとそのアイテムを開きます</div>
+        </div>
+        <button type="button" class="ghost" data-act="l-clear">リストを空にする</button>
+      </div>
+      <div class="wl">${rows}</div>
+      <h3 class="cl-h3">必要素材の合計 <span class="hint">リストの${L.items.length}件ぶん ・ 入手方法ごと</span></h3>
+      ${ltree.summaryHtml(roots)}
+      <h3 class="cl-h3">アイテムごとのレシピ <span class="hint">中間素材は「作る / 調達」を切り替えられます。個数はその枝だけの数で、合計は上が正確です</span></h3>
+      ${L.items.map((e) => `<article class="q-card"><ul class="tree root">${ltree.nodeHtml(e.id, e.n, true, e.craft)}</ul></article>`).join("")}`;
+  }
+
   function renderDetail() {
+    if (state.view === "list") { renderWish(); return; }
+    $("listBtn").setAttribute("aria-pressed", "false");
+    $("listBtn").textContent = `作りたいものリスト(${L.items.length})`;
     const item = CL_ITEMS.get(state.selected);
     if (!item) {
       $("detail").innerHTML = `<p class="empty cl-placeholder">アイテム名で検索して左の一覧から選ぶと、レシピと素材の入手方法をさかのぼって表示します。
@@ -115,6 +220,7 @@
         </div>
       </div>
       ${classPick}
+      ${r ? `<div class="wl-add"><button type="button" data-act="l-add">リストに追加</button> <span class="sub">${(() => { const e = L.items.find((x) => x.id === item.id); return e ? `作りたいものリストに ×${num(e.n)} 入っています` : "作りたいものリストに、いまの個数で入れます"; })()}</span></div>` : ""}
       <h3 class="cl-h3">${r ? "レシピツリー" : "入手方法"} <span class="hint">${r ? "中間素材は「作る / 調達」を切り替えられます。同じ素材が複数の枝に出るときの合計は下のまとめが正確です" : ""}</span></h3>
       <ul class="tree root">${tree.nodeHtml(item.id, state.qty, true, craft)}</ul>
       ${r ? `<h3 class="cl-h3">必要素材まとめ <span class="hint">${state.qty}個ぶん ・ 入手方法ごと</span></h3>
@@ -137,10 +243,19 @@
     clearTimeout(timer);
     timer = setTimeout(() => { save(); renderList(); }, 120);
   });
+  $("listBtn").addEventListener("click", () => {
+    state.view = state.view === "list" ? "item" : "list";
+    save();
+    render();
+    if (state.view === "list" && window.matchMedia && window.matchMedia("(max-width: 900px)").matches) {
+      $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
   $("qClear").addEventListener("click", () => { input.value = ""; state.q = ""; save(); renderList(); input.focus(); });
 
   function select(id) {
     if (!CL_ITEMS.has(id)) return;
+    state.view = "item";
     state.selected = id;
     state.qty = 1;
     closed.clear();
@@ -165,18 +280,60 @@
     return true;
   };
 
+  /** リストの個数を変える。増えたときは、そのアイテムぶんのチェックを外す */
+  function setListQty(id, v) {
+    const en = L.items.find((x) => x.id === id);
+    if (!en) return false;
+    const n = Math.max(1, Math.min(MAX_QTY, Math.round(Number(v)) || 1));
+    if (n === en.n) return false;
+    if (n > en.n) uncheckL(en);
+    en.n = n;
+    saveL();
+    return true;
+  }
+
   $("detail").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-act]");
     if (!b) return;
     const act = b.dataset.act;
-    if (act === "have-clear") { state.have.clear(); save(); renderDetail(); return; }
-    if (act === "made-clear") { state.made.clear(); save(); renderDetail(); return; }
+    // チェックと「作る / 調達」は、見ている画面のもの(アイテム / リスト)を書き換える
+    const inList = state.view === "list", V = inList ? L : state, saveV = inList ? saveL : save;
+    if (act === "have-clear") { V.have.clear(); saveV(); renderDetail(); return; }
+    if (act === "made-clear") { V.made.clear(); saveV(); renderDetail(); return; }
     if (act === "buy") {
       e.preventDefault(); // summary の中にあるので、開閉はさせない
       const id = Number(b.dataset.id);
-      b.dataset.v === "1" ? state.buy.add(id) : state.buy.delete(id);
-      save();
+      b.dataset.v === "1" ? V.buy.add(id) : V.buy.delete(id);
+      saveV();
       renderDetail();
+    } else if (act === "l-add") {
+      const item = CL_ITEMS.get(state.selected), cs = item ? craftsOf(item) : [];
+      if (!cs.length) return;
+      if (!addToList(item.id, cs.includes(state.craft) ? state.craft : cs[0], state.qty)) { alert(`リストに入れられるのは${MAX_ENTRIES}件までです。`); return; }
+      renderDetail();
+    } else if (act === "l-clear") {
+      if (!confirm("作りたいものリストを空にします。リストのチェックも消えます。よろしいですか?")) return;
+      L.items.length = 0; L.have.clear(); L.made.clear(); closedL.clear();
+      saveL();
+      renderDetail();
+    } else if (act === "l-del") {
+      const i = L.items.findIndex((x) => x.id === Number(b.dataset.id));
+      if (i >= 0) L.items.splice(i, 1);
+      saveL();
+      renderDetail();
+    } else if (act === "l-qty") {
+      if (setListQty(Number(b.dataset.id), (L.items.find((x) => x.id === Number(b.dataset.id)) || {}).n + Number(b.dataset.d))) renderDetail();
+    } else if (act === "l-craft") {
+      const en = L.items.find((x) => x.id === Number(b.dataset.id)), c = Number(b.dataset.craft);
+      if (!en || en.craft === c || !craftsOf(CL_ITEMS.get(en.id)).includes(c)) return;
+      en.craft = c;
+      uncheckL(en); // レシピが変わるので、素材と工程のチェックは付け直してもらう
+      saveL();
+      renderDetail();
+    } else if (act === "l-open") {
+      const en = L.items.find((x) => x.id === Number(b.dataset.id));
+      select(Number(b.dataset.id));
+      if (en) { state.craft = en.craft; save(); renderDetail(); }
     } else if (act === "qty") {
       if (setQty(state.qty + Number(b.dataset.d))) renderDetail();
     } else if (act === "craft") {
@@ -189,16 +346,22 @@
     }
   });
   $("detail").addEventListener("change", (e) => {
+    const inList = state.view === "list", V = inList ? L : state, saveV = inList ? saveL : save;
     if (e.target.dataset && e.target.dataset.made) {
-      e.target.checked ? state.made.add(e.target.dataset.made) : state.made.delete(e.target.dataset.made);
-      save();
+      e.target.checked ? V.made.add(e.target.dataset.made) : V.made.delete(e.target.dataset.made);
+      saveV();
       renderDetail();
       return;
     }
     if (e.target.dataset && e.target.dataset.have) {
       const id = Number(e.target.dataset.have);
-      e.target.checked ? state.have.add(id) : state.have.delete(id);
-      save();
+      e.target.checked ? V.have.add(id) : V.have.delete(id);
+      saveV();
+      renderDetail();
+      return;
+    }
+    if (e.target.dataset && e.target.dataset.eq) {
+      setListQty(Number(e.target.dataset.eq), e.target.value);
       renderDetail();
       return;
     }
@@ -210,10 +373,11 @@
   // toggle はバブリングしないのでキャプチャで拾う
   $("detail").addEventListener("toggle", (e) => {
     const d = e.target;
-    if (d.dataset && d.dataset.fold === "inv") { state.openInv = d.open; save(); return; }
-    if (d.dataset && d.dataset.fold === "sum") { state.foldSum = !d.open; save(); return; }
+    const inList = state.view === "list", V = inList ? L : state, saveV = inList ? saveL : save, cl = inList ? closedL : closed;
+    if (d.dataset && d.dataset.fold === "inv") { V.openInv = d.open; saveV(); return; }
+    if (d.dataset && d.dataset.fold === "sum") { V.foldSum = !d.open; saveV(); return; }
     if (!d.dataset || !d.dataset.id) return;
-    d.open ? closed.delete(Number(d.dataset.id)) : closed.add(Number(d.dataset.id));
+    d.open ? cl.delete(Number(d.dataset.id)) : cl.add(Number(d.dataset.id));
   }, true);
 
   // 検索欄は折り返すと高さが変わる。一覧を貼り付ける位置をそれに合わせる

@@ -432,6 +432,10 @@ const CLTree = (opts) => {
     // HQ で納品するルート(roots の hq)は、工程に HQ の印を付ける
     const hqN = new Map();
     for (const r of roots) if (r.hq) hqN.set(r.id, (hqN.get(r.id) || 0) + r.n);
+    // 同じ品質でそろえて納品するルート(roots の sq)。クエストごとにそろえるので、個数はクエスト単位で並べる
+    const sqN = new Map();
+    for (const r of roots) if (r.sq) sqN.set(r.id, [...(sqN.get(r.id) || []), r.n]);
+    const sqBadge = (item, n) => { const a = sqN.get(item.id); if (!a) return ""; const sum = a.reduce((x, y) => x + y, 0); return ` <span class="q-badge sq" title="NQとHQは別のスタックになるので、納品する個数ぶんを全部NQか全部HQでそろえます">${a.length === 1 && sum === n ? "全部NQか全部HQでそろえる" : `${a.map((x) => `${num(x)}個`).join("・")}ずつ品質をそろえる`}</span>`; };
     let madeN = 0, lastCraft = -1, changes = -1;
     const steps = craftOrder([...t.crafts].reverse()).map(({ item, r, n, times }) => {
       const key = `${item.id}-${r.craft}`, chk = made.has(key), rn = chk ? n : remCraft.get(key) || 0, got = chk || rn === 0;
@@ -439,7 +443,7 @@ const CLTree = (opts) => {
       const start = r.craft !== lastCraft;
       if (start) changes++;
       lastCraft = r.craft;
-      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${chk ? " checked" : ""}> <b>${esc(item.name)}</b> ${rn === n ? `×${num(n)}` : rn === 0 ? `×${num(n)} ${OFF}` : part(rn, n)}</label>${cp(item.name)}${hqN.has(item.id) ? ` <span class="q-badge hq" title="HQ品を納品するクエストがあります">${hqN.get(item.id) < n ? `うち${num(hqN.get(item.id))}個はHQ` : "HQ"}</span>` : ""} <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
+      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${chk ? " checked" : ""}> <b>${esc(item.name)}</b> ${rn === n ? `×${num(n)}` : rn === 0 ? `×${num(n)} ${OFF}` : part(rn, n)}</label>${cp(item.name)}${hqN.has(item.id) ? ` <span class="q-badge hq" title="HQ品を納品するクエストがあります">${hqN.get(item.id) < n ? `うち${num(hqN.get(item.id))}個はHQ` : "HQ"}</span>` : ""}${sqBadge(item, n)} <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
         r.yield > 1 ? ` ・ ${times}回製作(1回${r.yield}個)` : ""}</span></li>`;
     }).join("");
     const crystals = t.crystals.map(({ item, n }) => {

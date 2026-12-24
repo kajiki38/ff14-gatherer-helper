@@ -12,7 +12,7 @@
 <header class="top">
   <div class="title">
     <h1>ギャザクラヘルパー</h1>
-    <p>アイテム名から、レシピと素材の入手方法をさかのぼる</p>
+    <p>アイテム名から、レシピと素材の入手方法をさかのぼる。作りたいものをリストにまとめて合計も出せます</p>
     <nav class="nav" aria-label="ページ切り替え">
       <a href="index.html">収集品(ギャザラー)</a>
       <a href="collect.html">収集品(クラフター)</a>
@@ -30,6 +30,9 @@
     <label for="q" class="filter-label">アイテム名</label>
     <input type="search" id="q" class="s-input" maxlength="40" autocomplete="off" placeholder="例: インゴット / ポーション / げんぼく" autofocus>
     <button type="button" class="ghost" id="qClear">消す</button>
+  </div>
+  <div class="filter-group">
+    <button type="button" class="chip" id="listBtn" aria-pressed="false" title="作りたいものリストを表示 / アイテムの表示に戻す">作りたいものリスト</button>
   </div>
 </section>
 

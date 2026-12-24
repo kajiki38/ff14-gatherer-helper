@@ -9,6 +9,7 @@
     "ff14-gatherer-helper:crafter:v1": "お得意様(クラフター)の表示設定",
     "ff14-gatherer-helper:quest:v1": "クラスクエスト",
     "ff14-gatherer-helper:search:v1": "アイテム検索",
+    "ff14-gatherer-helper:list:v1": "作りたいものリスト",
   };
   const $ = (id) => document.getElementById(id);
   const say = (id, text, bad) => { const el = $(id); el.textContent = text; el.classList.toggle("bad", !!bad); };

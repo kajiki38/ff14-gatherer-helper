@@ -103,7 +103,7 @@
     $("detail").innerHTML = `
       <div class="cl-head">
         <div>
-          <h2>${esc(item.name)}</h2>
+          <h2>${esc(item.name)}${typeof cpBtn === "function" ? cpBtn(item.name) : ""}</h2>
           <div class="sub">${r ? `${esc(CL_CRAFTS[craft].label)} ・ レシピ Lv${r.lv}${"★".repeat(r.stars)}${r.yield > 1 ? ` ・ 1回の製作で${r.yield}個` : ""}` : "製作レシピのない素材"}</div>
         </div>
         <div class="qty">

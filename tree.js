@@ -10,6 +10,7 @@
 // });
 // roots は [{ id, n, craft? }] の配列。craft を付けるとそのクラスのレシピで作る。ルートは「調達」にしていても必ず作る扱い(製作できないものは素材として数える)。
 const CLTree = (opts) => {
+  const cp = (s) => (typeof cpBtn === "function" ? cpBtn(s) : ""); // コピーボタン(copy.js)
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const num = (n) => n.toLocaleString("ja-JP");
   const buy = opts.buy, closed = opts.closed, have = opts.have || new Set(), made = opts.made || new Set(); // made: 作り終えた工程("アイテムid-クラス")
@@ -222,7 +223,7 @@ const CLTree = (opts) => {
           <button type="button" data-act="buy" data-id="${id}" data-v="0" aria-pressed="${crafted}" title="レシピをさかのぼって自分で作る">作る</button>
           <button type="button" data-act="buy" data-id="${id}" data-v="1" aria-pressed="${!crafted}" title="作らずに買う・集める扱いにする">調達</button>
         </span>` : "";
-    const head = `<span class="t-name">${esc(item.name)}</span> <span class="t-n">×${num(n)}</span>`;
+    const head = `<span class="t-name">${esc(item.name)}</span>${cp(item.name)} <span class="t-n">×${num(n)}</span>`;
 
     if (!crafted) {
       return `<li class="t-leaf"><div class="t-row">${head}${toggle}</div>${sourceBlock(item)}</li>`;
@@ -405,7 +406,7 @@ const CLTree = (opts) => {
           const spotKey = shared ? spot.key : null;
           if (shared && spotKey !== lastSpot) head += `<div class="sum-spot">${[...spotNames.get(spot.key)].map(esc).join("・")} ${spot.label}${spotN(l) > 1 ? ` <span class="sub">${spotN(l)}種</span>` : ""}</div>`;
           lastZone = zone; lastSpot = spotKey;
-          return `${head}<div class="sum-row${got ? " got" : ""}"><label class="sum-check"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label><div class="sum-where">${where}</div></div>`;
+          return `${head}<div class="sum-row${got ? " got" : ""}"><label class="sum-check"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> <b>${esc(item.name)}</b>${cp(item.name)} ×${num(n)}</label><div class="sum-where">${where}</div></div>`;
         }).join("");
       const curs = [...curNeed].map(([cur, need]) =>
         `<div class="sum-cur"><b>${esc(cur)}</b>${need ? ` ×${num(need)}` : ""} <span class="sub">${esc(curSource(cur))}</span></div>`).join("");
@@ -427,18 +428,18 @@ const CLTree = (opts) => {
       const start = r.craft !== lastCraft;
       if (start) changes++;
       lastCraft = r.craft;
-      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label>${hqN.has(item.id) ? ` <span class="q-badge hq" title="HQ品を納品するクエストがあります">${hqN.get(item.id) < n ? `うち${num(hqN.get(item.id))}個はHQ` : "HQ"}</span>` : ""} <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
+      return `${start ? `<li class="step-class"><span class="src-tag c">${esc(CL_CRAFTS[r.craft].label)}</span></li>` : ""}<li class="${got ? "got" : ""}"><label class="sum-check"><input type="checkbox" data-made="${key}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label>${cp(item.name)}${hqN.has(item.id) ? ` <span class="q-badge hq" title="HQ品を納品するクエストがあります">${hqN.get(item.id) < n ? `うち${num(hqN.get(item.id))}個はHQ` : "HQ"}</span>` : ""} <span class="sub">${esc(CL_CRAFTS[r.craft].short)} Lv${r.lv}${"★".repeat(r.stars)}${
         r.yield > 1 ? ` ・ ${times}回製作(1回${r.yield}個)` : ""}</span></li>`;
     }).join("");
     const crystals = t.crystals.map(({ item, n }) => {
       const got = have.has(item.id);
       if (got) haveN++;
-      return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> ${esc(item.name)} <b>×${num(n)}</b></label>`;
+      return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> ${esc(item.name)} <b>×${num(n)}</b></label>${cp(item.name)}`;
     }).join("");
     const total = t.leaves.length + t.crystals.length;
 
     // 時限の採集場所(未知・刻限など)は、出現時刻の早い順の表にもまとめる
-    const check = (item, n) => { const got = have.has(item.id); return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label>`; };
+    const check = (item, n) => { const got = have.has(item.id); return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${got ? " checked" : ""}> <b>${esc(item.name)}</b> ×${num(n)}</label>${cp(item.name)}`; };
     const timedRows = leaves.filter((l) => l.k === "g").map((l) => ({ ...l, node: CL_NODES.get(l.item.src.g[1 + l.pick]) })).filter((l) => l.node.timed)
       .sort((a, b) => Math.min(...a.node.timed.times) - Math.min(...b.node.timed.times) || a.zone.localeCompare(b.zone, "ja") || a.item.id - b.item.id)
       .map(({ item, n, node }) => `<tr class="${have.has(item.id) ? "got" : ""}">

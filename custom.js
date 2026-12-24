@@ -2,6 +2,7 @@
   // app.js とは別キー(app.js は自分のキーを丸ごと上書きするため)
   const STORE_KEY = "ff14-gatherer-helper:custom:v1";
   const $ = (id) => document.getElementById(id);
+  const cp = (s) => (typeof cpBtn === "function" ? cpBtn(s) : ""); // コピーボタン(copy.js)
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const JOB_KEYS = ["MIN", "BTN"];
 
@@ -79,7 +80,7 @@
   function itemHtml(item) {
     const star = item.star ? '<span class="star">★</span>' : "";
     return `<div class="item">
-      <h4>${esc(item.name)}${star} <span class="lv">Lv${item.lv}</span></h4>
+      <h4>${esc(item.name)}${star}${cp(item.name)} <span class="lv">Lv${item.lv}</span></h4>
       ${jobsShown().map((j) => pointHtml(item.points[j])).join("")}
     </div>`;
   }
@@ -165,7 +166,7 @@
       const rows = ready.map((c) => {
         const item = currentItem(c);
         return `<div class="route-row by-item">
-          <ul class="route-wants"><li><b>${esc(item.name)}</b> ×${remainOf(c)} <span class="sub">${esc(c.name)}</span></li></ul>
+          <ul class="route-wants"><li><b>${esc(item.name)}</b>${cp(item.name)} ×${remainOf(c)} <span class="sub">${esc(c.name)}</span></li></ul>
           <div>${JOB_KEYS.map((j) => spotHtml(item.points[j], true)).join("")}</div>
         </div>`;
       }).join("");
@@ -192,7 +193,7 @@
       ${[...spots.values()].map(({ p, wants }) => `<div class="route-row">
         ${spotHtml(p, false)}
         <ul class="route-wants">${wants.map((w) =>
-          `<li><b>${esc(w.item.name)}</b> ×${w.n} <span class="sub">${esc(w.c.name)}</span></li>`).join("")}</ul>
+          `<li><b>${esc(w.item.name)}</b>${cp(w.item.name)} ×${w.n} <span class="sub">${esc(w.c.name)}</span></li>`).join("")}</ul>
       </div>`).join("")}
     </div>`).join("");
     $("route").innerHTML = `<div class="route">${html}</div>${note}`;

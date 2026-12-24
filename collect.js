@@ -69,7 +69,7 @@
     $("detail").innerHTML = `
       <div class="cl-head">
         <div>
-          <h2>${esc(c.name)}</h2>
+          <h2>${esc(c.name)}${typeof cpBtn === "function" ? cpBtn(c.name) : ""}</h2>
           <div class="sub">${esc(CL_CRAFTS[c.craft].label)} ・ 納品 ${lvText(c)} ・ レシピ Lv${r.lv}${"★".repeat(r.stars)} ・ ${CL_SCRIPS[c.scrip].label}</div>
         </div>
         <div class="qty">

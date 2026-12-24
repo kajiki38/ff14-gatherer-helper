@@ -470,3 +470,17 @@ main.help { max-width: 860px; line-height: 1.75; font-size: 14px; }
 .s-input { flex: 1 1 200px; max-width: 420px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 .s-class { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 10px 0 0; }
 .s-used { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---- アイテム名のコピー(copy.js) ---- */
+button.cp {
+  display: inline-block; width: 18px; height: 18px; padding: 0; margin: 0 2px 0 4px; vertical-align: -3px;
+  background: transparent; border: none; border-radius: 4px; color: var(--muted); opacity: .55; cursor: pointer; font-size: 0;
+}
+button.cp::before {
+  content: ""; display: block; width: 14px; height: 14px; margin: 2px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.5'/%3E%3Cpath d='M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.5'/%3E%3Cpath d='M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+button.cp:hover, button.cp:focus-visible { opacity: 1; color: var(--accent); filter: none; }
+button.cp.ok { opacity: 1; color: var(--btn); }
+button.cp.ok::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E"); }
+button.cp.ng { opacity: 1; color: var(--red); }

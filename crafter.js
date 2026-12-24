@@ -4,6 +4,7 @@
   const SHARED_KEY = "ff14-gatherer-helper:custom:v1";
   const STORE_KEY = "ff14-gatherer-helper:crafter:v1";
   const $ = (id) => document.getElementById(id);
+  const cp = (s) => (typeof cpBtn === "function" ? cpBtn(s) : ""); // コピーボタン(copy.js)
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const gil = (n) => n.toLocaleString("ja-JP");
   const readJson = (key) => {
@@ -92,11 +93,11 @@
       `<span class="coll t${j}"><small>${label}</small>${item.coll[j]}<small>〜</small></span>`).join("");
     const crystals = k.crystals.map((name, j) => `${esc(name)} ×${CR_CRYSTAL_AMOUNTS[j]}`).join(" ・ ");
     return `<div class="item">
-      <h4>${esc(item.name)}${star} <span class="lv">レシピLv${item.lv}</span></h4>
+      <h4>${esc(item.name)}${star}${cp(item.name)} <span class="lv">レシピLv${item.lv}</span></h4>
       <dl class="recipe">
         <dt>収集価値</dt><dd class="colls">${coll}</dd>
         <dt>レシピ</dt><dd>工数 ${item.difficulty} ・ 品質 ${item.quality} ・ 耐久 ${item.durability}</dd>
-        <dt>素材</dt><dd><b>${esc(item.mat.name)}</b> ×${item.mat.n} <span class="sub">${gil(item.mat.price * item.mat.n)}ギル</span></dd>
+        <dt>素材</dt><dd><b>${esc(item.mat.name)}</b>${cp(item.mat.name)} ×${item.mat.n} <span class="sub">${gil(item.mat.price * item.mat.n)}ギル</span></dd>
         <dt>${esc(k.short)}</dt><dd>${crystals}</dd>
         <dt>購入</dt><dd>${CR_CLIENTS[c.id].vendors.map(vendorHtml).join("<br>")}</dd>
       </dl>
@@ -194,7 +195,7 @@
     const html = [...shops.values()].map(({ vendors, rows }) => `<div class="route-zone">
       <h3 class="slot-head">${esc(vendors[0].zone)} <span>${vendors.map((v) => `${esc(v.npc)} X:${v.x} Y:${v.y}`).join(" / ")}</span></h3>
       ${rows.map((r) => `<div class="route-row shop-row">
-        <div><b>${esc(r.item.mat.name)}</b> ×${r.n} <span class="sub">${gil(r.sum)}ギル</span></div>
+        <div><b>${esc(r.item.mat.name)}</b>${cp(r.item.mat.name)} ×${r.n} <span class="sub">${gil(r.sum)}ギル</span></div>
         <div class="sub">${esc(r.item.name)} ×${r.times} ・ ${esc(r.c.name)}</div>
       </div>`).join("")}
     </div>`).join("");

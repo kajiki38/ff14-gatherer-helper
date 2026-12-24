@@ -114,7 +114,7 @@
         <span class="lv">Lv${i.lv}</span>
         <span class="scrip ${i.scrip}">${SCRIPS[i.scrip].label} ${i.amounts.join("/")}</span>
       </div>
-      <h3>${nameHtml(i)}</h3>
+      <h3>${nameHtml(i)}${typeof cpBtn === "function" ? cpBtn(i.name) : ""}</h3>
       ${i.verified ? "" : `<div class="en">${esc(i.en)}</div>`}
       <div class="place">${esc(i.zone)} <span class="xy">X:${i.x} Y:${i.y}</span></div>
       <div class="sub">${esc(i.aetheryte)} ・ ET ${windows}</div>

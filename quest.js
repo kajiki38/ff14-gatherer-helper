@@ -70,9 +70,13 @@
       const i = Number(b.dataset.craft), k = CL_CRAFTS[i];
       const all = CL_QUESTS.filter((q) => q.craft === i);
       const done = all.length > 0 && all.every((q) => state.done.has(q.id));
+      const to60 = all.filter((q) => q.lv <= 60);
+      const done60 = !done && to60.length > 0 && to60.every((q) => state.done.has(q.id));
       b.classList.toggle("all-done", done);
-      b.textContent = done ? `${k.short} ✓` : k.short;
-      b.title = done ? `${k.label}(クラスクエストはすべて完了)` : k.label;
+      b.classList.toggle("done-60", done60);
+      b.textContent = done ? `${k.short} ✓` : done60 ? `${k.short} ✓60` : k.short;
+      b.title = done ? `${k.label}(クラスクエストはすべて完了)`
+        : done60 ? `${k.label}(Lv60(蒼天)までのクラスクエストは完了)` : k.label;
     }
   }
 

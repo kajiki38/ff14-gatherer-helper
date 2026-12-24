@@ -443,11 +443,10 @@ const CLTree = (opts) => {
         r.yield > 1 ? ` ・ ${times}回製作(1回${r.yield}個)` : ""}</span></li>`;
     }).join("");
     const crystals = t.crystals.map(({ item, n }) => {
-      const chk = have.has(item.id), got = chk || off(item);
-      if (chk) haveN++;
-      return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> ${esc(item.name)} ${qty(item, n)}</label>${cp(item.name)}`;
+      // クリスタル類はチェックを付けない(数だけ見せる)
+      return `<span class="sum-crystal${off(item) ? " got" : ""}">${esc(item.name)} ${qty(item, n)}</span>`;
     }).join("");
-    const total = t.leaves.length + t.crystals.length;
+    const total = t.leaves.length;
 
     // 時限の採集場所(未知・刻限など)は、出現時刻の早い順の表にもまとめる
     const check = (item, n) => { const chk = have.has(item.id), got = chk || off(item); return `<label class="sum-check${got ? " got" : ""}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> <b>${esc(item.name)}</b> ${qty(item, n)}</label>${cp(item.name)}`; };
@@ -464,15 +463,14 @@ const CLTree = (opts) => {
     // チェック済み(線で消す)と、作成済みで不要(線は引かず「不要」の印)は見分けられるようにする
     const invCheck = ({ item, n }) => {
       const chk = have.has(item.id), no = !chk && off(item);
-      return `<label class="sum-check${chk ? " got" : no ? " off" : ""}" title="${off(item) ? "作成済みのため不要" : `×${num(left(item))}`}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> ${esc(item.name)}${no ? ' <span class="also off">不要</span>' : ""}</label>`;
+      return `<label class="sum-check${chk ? " got" : no ? " off" : ""}" title="${off(item) ? "作成済みのため不要" : `×${num(left(item))}`}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> ${esc(item.name)}${no ? ' <span class="also off">不要</span>' : ` <span class="inv-n">×${num(left(item))}</span>`}</label>`;
     };
     const so = (x) => (x.item.so == null ? 1e9 : x.item.so);
     const invLeaves = [...t.leaves].sort((a, b) => so(a) - so(b) || a.item.id - b.item.id);
-    const inv = invLeaves.length + t.crystals.length ? `<details class="sum-fold inv-fold" data-fold="inv"${opts.invOpen && opts.invOpen() ? " open" : ""}>
-    <summary>持ち物チェック用の一覧 <span class="sub">名前だけ ・ 所持品を整頓したときの並び順 ・ クリックで表示/非表示</span></summary>
+    const inv = invLeaves.length ? `<details class="sum-fold inv-fold" data-fold="inv"${opts.invOpen && opts.invOpen() ? " open" : ""}>
+    <summary>持ち物チェック用の一覧 <span class="sub">名前と個数 ・ 所持品を整頓したときの並び順 ・ クリックで表示/非表示</span></summary>
     <div class="route inv">
       ${invLeaves.length ? `<div class="inv-list">${invLeaves.map(invCheck).join("")}</div>` : ""}
-      ${t.crystals.length ? `<div class="inv-list inv-crystals">${t.crystals.map(invCheck).join("")}</div>` : ""}
     </div>
     </details>` : "";
 

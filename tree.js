@@ -461,7 +461,11 @@ const CLTree = (opts) => {
       </tr>`).join("");
 
     // 持ち物と見比べる用: 名前とチェックだけを、所持品を整頓したときの並び(item.so)で並べる。クリスタルは別タブなので最後
-    const invCheck = ({ item, n }) => { const chk = have.has(item.id), got = chk || off(item); return `<label class="sum-check${got ? " got" : ""}" title="${off(item) ? "作成済みのため不要" : `×${num(left(item))}`}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> ${esc(item.name)}</label>`; };
+    // チェック済み(線で消す)と、作成済みで不要(線は引かず「不要」の印)は見分けられるようにする
+    const invCheck = ({ item, n }) => {
+      const chk = have.has(item.id), no = !chk && off(item);
+      return `<label class="sum-check${chk ? " got" : no ? " off" : ""}" title="${off(item) ? "作成済みのため不要" : `×${num(left(item))}`}"><input type="checkbox" data-have="${item.id}"${chk ? " checked" : ""}> ${esc(item.name)}${no ? ' <span class="also off">不要</span>' : ""}</label>`;
+    };
     const so = (x) => (x.item.so == null ? 1e9 : x.item.so);
     const invLeaves = [...t.leaves].sort((a, b) => so(a) - so(b) || a.item.id - b.item.id);
     const inv = invLeaves.length + t.crystals.length ? `<details class="sum-fold inv-fold" data-fold="inv"${opts.invOpen && opts.invOpen() ? " open" : ""}>

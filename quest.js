@@ -145,8 +145,17 @@
   }
 
   // ---- 操作 ----
+  // チェック(足りている素材・作成済み)はアイテムごとに持っている。クエストを選び足すと必要数が増え、
+  // 完了にすると作ったものを納品して手元からなくなるので、そのクエストで使うぶんのチェックは外す
+  function uncheckFor(q) {
+    if (special(q) || !q.items.length) return;
+    const t = tree.totals(q.items.map((g) => ({ id: g.id, n: g.n, craft: q.craft })));
+    for (const x of [...t.leaves, ...t.crystals]) state.have.delete(x.item.id);
+    const ids = new Set(t.crafts.map((x) => x.item.id));
+    for (const k of [...state.made]) if (ids.has(Number(k.split("-")[0]))) state.made.delete(k);
+  }
   const setDone = (id, done) => {
-    if (done) { state.done.add(id); state.sel.delete(id); } else state.done.delete(id);
+    if (done) { if (state.sel.has(id)) uncheckFor(QUESTS.get(id)); state.done.add(id); state.sel.delete(id); } else state.done.delete(id);
   };
 
   const cf = $("craftFilter");
@@ -170,7 +179,7 @@
   });
 
   $("selAll").addEventListener("click", () => {
-    for (const q of CL_QUESTS) if (q.craft === state.craft && q.items.length && !state.done.has(q.id)) state.sel.add(q.id);
+    for (const q of CL_QUESTS) if (q.craft === state.craft && q.items.length && !state.done.has(q.id) && !state.sel.has(q.id)) { uncheckFor(q); state.sel.add(q.id); }
     save();
     render();
   });
@@ -193,7 +202,7 @@
     if (!b) return;
     const id = Number(b.dataset.id), q = QUESTS.get(id);
     if (!q || !q.items.length || state.done.has(id)) return;
-    state.sel.has(id) ? state.sel.delete(id) : state.sel.add(id);
+    if (state.sel.has(id)) state.sel.delete(id); else { uncheckFor(q); state.sel.add(id); }
     save();
     render();
   });

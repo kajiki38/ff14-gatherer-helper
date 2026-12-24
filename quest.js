@@ -70,7 +70,8 @@
       const i = Number(b.dataset.craft), k = CL_CRAFTS[i];
       const all = CL_QUESTS.filter((q) => q.craft === i);
       const done = all.length > 0 && all.every((q) => state.done.has(q.id));
-      const to60 = all.filter((q) => q.lv <= 60);
+      // 紅蓮で追加されたぶん(Lv60の2本目〜Lv70)は除く。Lv60の2本目はIDで見分ける
+      const to60 = all.filter((q) => q.lv < 60 || (q.lv === 60 && q.id < 67900));
       const done60 = !done && to60.length > 0 && to60.every((q) => state.done.has(q.id));
       b.classList.toggle("all-done", done);
       b.classList.toggle("done-60", done60);

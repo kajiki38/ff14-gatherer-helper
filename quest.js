@@ -117,6 +117,7 @@
           <div class="sub">依頼人 ${esc(q.issuer)} ・ ${esc(q.place)}${notes.length ? ` ・ ${notes.map(esc).join(" ・ ")}` : ""}</div>
         </div>
         <span class="q-card-btns">
+          ${!special(q) && !gatherKind(q) && typeof wishBtn === "function" ? wishBtn(q.items.map((g) => [g.id, q.craft, g.n])) : ""}
           <button type="button" class="ghost" data-act="finish" data-id="${q.id}" title="完了済みにして選択から外す">完了にする</button>
           <button type="button" class="ghost" data-act="drop" data-id="${q.id}" title="選択から外す">外す</button>
         </span>

@@ -505,6 +505,9 @@ button.cp.ok::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns=
 button.cp.ng { opacity: 1; color: var(--red); }
 
 /* ---- 作りたいものリスト(search.html) ---- */
+.wl-ext { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.wl-ext button { font-size: 12px; padding: 3px 10px; }
+.wl-link { font-size: 12px; color: var(--accent); }
 .wl-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 0; }
 .wl { display: grid; gap: 6px; margin-top: 12px; }
 .wl-row {

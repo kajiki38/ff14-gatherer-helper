@@ -80,6 +80,7 @@
           <button type="button" class="ghost" data-act="qty" data-d="1" aria-label="1つ増やす">＋</button>
         </div>
       </div>
+      ${typeof wishBtn === "function" ? `<div class="wl-add">${wishBtn([[c.id, c.craft, state.qty]], "qty")} <span class="sub">作りたいものリスト(アイテム検索)に、いまの個数で入れます</span></div>` : ""}
       <div class="tiers">${tiers}
         <div class="tier total"><small>${state.qty}個を最高評価で納品</small><b class="scrip ${c.scrip}">${num(c.amounts[2] * state.qty)}枚</b></div>
       </div>

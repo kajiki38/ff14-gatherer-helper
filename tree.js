@@ -357,7 +357,13 @@ const CLTree = (opts) => {
       const self = ["g", "f", "d"].filter((g) => src[g]);
       if (base && self.length) { kinds.add(base); for (const g of self) kinds.add(g); }
       const both = kinds.size > 1;
-      return [...kinds].map((k) => ({ ...l, k, both, base: both ? base : null, self, zones: k === "m" ? [] : zonesOf(l.item, k) }));
+      return [...kinds].flatMap((k) => {
+        const row = { ...l, k, both, base: both ? base : null, self, zones: k === "m" ? [] : zonesOf(l.item, k) };
+        // 採集場所が時限(未知・刻限など)しかなく、複数あるものは、出現時刻が違うので全部の場所を出す
+        const nodes = k === "g" ? src.g.slice(1).map((id) => CL_NODES.get(id)) : [];
+        if (nodes.length > 1 && nodes.every((n) => n.timed)) return nodes.map((n, i) => ({ ...row, zones: [n.zone], fix: i, alts: nodes.length }));
+        return [row];
+      });
     });
     const zoneCount = new Map();
     for (const l of leaves) for (const z of new Set(l.zones)) if (z) zoneCount.set(z, (zoneCount.get(z) || 0) + 1);
@@ -365,6 +371,7 @@ const CLTree = (opts) => {
       l.pick = 0;
       l.zones.forEach((z, i) => { if ((zoneCount.get(z) || 0) > (zoneCount.get(l.zones[l.pick]) || 0)) l.pick = i; });
       l.zone = l.zones[l.pick] || "";
+      if (l.fix != null) l.pick = l.fix;
     }
     const groups = new Map();
     for (const l of leaves) {
@@ -412,6 +419,7 @@ const CLTree = (opts) => {
               : `<span class="also t">交換 ${esc(item.src.t[0][0])} ×${item.src.t[0][1]}${item.src.t[0][2] > 1 ? ` → ${item.src.t[0][2]}個` : ""}</span>`} ${where}`;
           }
           if (l.both && k === l.base) where = `${where} <span class="also">${l.self.map((g) => SRC_LABEL[g]).join("・")}でも入手可</span>`;
+          if (l.alts) where = `${where} <span class="also">${l.alts}か所のどこでも可</span>`;
           if (k === "v") { if (!got) cost += item.src.v[0] * left(item); where = `<span class="sub">計${num(item.src.v[0] * left(item))}ギル</span> ${where}`; }
           let head = zone && zone !== lastZone ? `<div class="sum-zone">${esc(zone)}${inZone.get(zone) > 1 ? ` <span class="sub">${inZone.get(zone)}種</span>` : ""}</div>` : "";
           const spotKey = shared ? spot.key : null;
@@ -422,7 +430,7 @@ const CLTree = (opts) => {
       const curs = [...curNeed].map(([cur, need]) =>
         `<div class="sum-cur"><b>${esc(cur)}</b>${need ? ` ×${num(need)}` : ""} <span class="sub">${esc(curSource(cur))}</span></div>`).join("");
       return `<div class="sum-group">
-        <h4>${tag(k)} <span class="sub">${list.length}種</span></h4>
+        <h4>${tag(k)} <span class="sub">${new Set(list.map((l) => l.item.id)).size}種</span></h4>
         ${body}
         ${curs ? `<div class="sum-curs"><div class="sum-curs-h">交換元の入手先 <span class="sub">必要数は、ここに並んでいる交換をすべて使う場合</span></div>${curs}</div>` : ""}
       </div>`;

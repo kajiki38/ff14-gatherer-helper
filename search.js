@@ -68,6 +68,14 @@
     buy: L.buy, have: L.have, made: L.made, folded: () => L.foldSum, invOpen: () => L.openInv, closed: closedL,
   });
   // 必要数が増えるとき(追加・個数を増やす)は、そのアイテムで使う素材と工程のチェックを外す
+  // ほかのページ(wish.js)から足されたぶんは added に入っている。ここで同じようにチェックを外す
+  function takeAdded() {
+    let ids = [];
+    try { const s = JSON.parse(localStorage.getItem(LIST_KEY) || "null"); if (s && Array.isArray(s.added)) ids = s.added; } catch (_) { ids = []; }
+    if (!ids.length) return;
+    for (const id of ids) { const e = L.items.find((x) => x.id === id); if (e) uncheckL(e); }
+    saveL();
+  }
   function uncheckL(e) {
     const t = ltree.totals([{ id: e.id, n: 1, craft: e.craft }]);
     for (const x of t.leaves) L.have.delete(x.item.id);
@@ -385,6 +393,9 @@
   const fitSticky = () => document.documentElement.style.setProperty("--filters-h", `${filters.offsetHeight}px`);
   window.addEventListener("resize", fitSticky);
 
+  takeAdded();
+  // ほかのページの「リストを見る」から来たときは、リストの画面で開く
+  if (location.hash === "#list") { state.view = "list"; save(); }
   fitSticky();
   render();
 })();

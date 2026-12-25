@@ -400,6 +400,9 @@ footer { padding: 16px 24px 32px; color: var(--muted); font-size: 12px; max-widt
 .q-note { margin: 0 0 8px; font-size: 13px; color: var(--purple); }
 .q-badge.sp, .q-note.sp { color: var(--muted); }
 .q-badge.sq { color: var(--aeth); }
+.q-badge.easy { color: var(--btn); }
+.q-badge.hard { color: var(--orange); }
+.cl-item-meta.ease { flex-wrap: wrap; gap: 2px 6px; align-items: center; }
 .chip.all-done, .chip.all-done[aria-pressed="true"] { color: var(--btn); }
 .chip.done-60, .chip.done-60[aria-pressed="true"] { color: var(--aeth); }
 .q-item .cl-item.t-row { cursor: default; }

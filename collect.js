@@ -11,12 +11,15 @@
 
   // ---- 状態 ----
   // buy: 製作できるが「作らずに調達する」と決めた中間素材の id
-  const state = { craft: 0, bands: new Set([BANDS[0]]), selected: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false }; // have: もう足りている素材
+  const state = { craft: 0, band: BANDS[0], easySort: false, selected: null, qty: 1, buy: new Set(), have: new Set(), made: new Set(), foldSum: false, openInv: false }; // have: もう足りている素材
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
     if (s) {
       if (Number.isInteger(s.craft) && CL_CRAFTS[s.craft]) state.craft = s.craft;
-      if (Array.isArray(s.bands)) state.bands = new Set(s.bands.filter((b) => BANDS.includes(b)));
+      // レベル帯は1つだけ選ぶ。以前は複数選べたので、その保存データからはいちばん上の帯を引き継ぐ
+      if (BANDS.includes(s.band)) state.band = s.band;
+      else if (Array.isArray(s.bands)) { const old = BANDS.find((b) => s.bands.includes(b)); if (old) state.band = old; }
+      state.easySort = !!s.easySort;
       if (CL_COLLECTABLES.some((c) => c.id === s.selected)) state.selected = s.selected;
       if (Number.isInteger(s.qty) && s.qty >= 1 && s.qty <= MAX_QTY) state.qty = s.qty;
       if (Array.isArray(s.buy)) state.buy = new Set(s.buy.filter((id) => CL_ITEMS.has(id)));
@@ -30,7 +33,7 @@
   const save = () => {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        craft: state.craft, bands: [...state.bands], selected: state.selected, qty: state.qty, buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum, openInv: state.openInv,
+        craft: state.craft, band: state.band, easySort: state.easySort, selected: state.selected, qty: state.qty, buy: [...state.buy], have: [...state.have], made: [...state.made], foldSum: state.foldSum, openInv: state.openInv,
       }));
     } catch (_) { /* 保存不可でも動作は継続 */ }
   };
@@ -45,17 +48,51 @@
   // ---- 描画 ----
   const scripHtml = (c) => `<span class="scrip ${c.scrip}">${CL_SCRIPS[c.scrip].label} ${c.amounts.join("/")}</span>`;
   const lvText = (c) => (c.lvMin === c.lvMax ? `Lv${c.lvMin}` : `Lv${c.lvMin}-${c.lvMax}`);
-  const shown = () => CL_COLLECTABLES.filter((c) => c.craft === state.craft && state.bands.has(bandOf(c)));
+  const shown = () => CL_COLLECTABLES.filter((c) => c.craft === state.craft && bandOf(c) === state.band);
+
+  // ---- 作りやすさ ----
+  // 1個作るのに要る素材(中間素材はすべて自分で作る前提)を、手間のかかる入手方法ごとに数える。
+  // 店で買えるものと、いつでも採れる採集場所があるものは数えない
+  let easeCraft = 0;
+  const plain = CLTree({ crafts: () => [easeCraft], buy: new Set(), have: new Set(), made: new Set(), closed: new Set() });
+  const easeCache = new Map();
+  function ease(c) {
+    if (easeCache.has(c.id)) return easeCache.get(c.id);
+    easeCraft = c.craft;
+    const t = plain.totals([{ id: c.id, n: 1, craft: c.craft }]);
+    const e = { timed: [], mob: [], fish: [], other: [], mats: t.leaves.length, steps: t.crafts.length };
+    for (const { item } of t.leaves) {
+      const s = item.src || {};
+      if (s.v) continue;
+      if (s.g) { if (s.g.slice(1).every((id) => CL_NODES.get(id).timed)) e.timed.push(item.name); continue; }
+      if (s.t) continue;
+      if (s.f) e.fish.push(item.name);
+      else if (s.d) e.mob.push(item.name);
+      else e.other.push(item.name);
+    }
+    e.hard = e.timed.length + e.mob.length + e.fish.length + e.other.length;
+    easeCache.set(c.id, e);
+    return e;
+  }
+  const EASE_KINDS = [["timed", "時限"], ["mob", "敵"], ["fish", "釣り"], ["other", "その他"]];
+  const easeHtml = (c) => {
+    const e = ease(c);
+    const hard = EASE_KINDS.filter(([k]) => e[k].length).map(([k, label]) =>
+      `<span class="q-badge hard" title="${esc(e[k].join("、"))}">${label} ${e[k].length}</span>`).join("");
+    return `${hard || '<span class="q-badge easy" title="時限の採集・敵のドロップ・釣りなどでしか手に入らない素材がありません">作りやすい</span>'}<span>素材${e.mats}種 ・ ${e.steps}工程</span>`;
+  };
 
   function renderList() {
     const list = shown().sort((a, b) => b.lvMin - a.lvMin);
+    if (state.easySort) list.sort((a, b) => { const x = ease(a), y = ease(b); return x.hard - y.hard || x.steps - y.steps || x.mats - y.mats || b.lvMin - a.lvMin; });
     $("listCount").textContent = list.length ? `${list.length}件` : "";
     $("list").innerHTML = list.length ? list.map((c) =>
       `<button type="button" class="cl-item" data-id="${c.id}" aria-pressed="${c.id === state.selected}">
         <span class="cl-item-name">${esc(c.name)}</span>
         <span class="cl-item-meta"><span>${lvText(c)}</span>${scripHtml(c)}</span>
+        <span class="cl-item-meta ease">${easeHtml(c)}</span>
       </button>`).join("")
-      : '<p class="empty">条件に合う収集品がありません。レベル帯を選んでください。</p>';
+      : '<p class="empty">このクラス・レベル帯の収集品はありません。</p>';
   }
 
   function renderDetail() {
@@ -115,13 +152,21 @@
 
     const bf = $("bandFilter");
     bf.innerHTML = BANDS.map((b) =>
-      `<button type="button" class="chip" data-band="${b}" aria-pressed="${state.bands.has(b)}">${bandLabel(b)}</button>`).join("");
+      `<button type="button" class="chip" data-band="${b}" aria-pressed="${b === state.band}">${bandLabel(b)}</button>`).join("");
     bf.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-band]");
       if (!b) return;
-      const band = Number(b.dataset.band);
-      state.bands.has(band) ? state.bands.delete(band) : state.bands.add(band);
-      b.setAttribute("aria-pressed", state.bands.has(band));
+      state.band = Number(b.dataset.band);
+      for (const o of bf.querySelectorAll("button")) o.setAttribute("aria-pressed", o === b);
+      save();
+      renderList();
+    });
+
+    const es = $("easySort");
+    es.setAttribute("aria-pressed", state.easySort);
+    es.addEventListener("click", () => {
+      state.easySort = !state.easySort;
+      es.setAttribute("aria-pressed", state.easySort);
       save();
       renderList();
     });
